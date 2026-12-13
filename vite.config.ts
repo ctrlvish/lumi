@@ -20,9 +20,9 @@ export default defineConfig({
         'apple-touch-icon-180x180.png',
       ],
       manifest: {
-        name: 'budgeting tool',
-        short_name: 'budget',
-        description: 'A private, local-first budgeting tool.',
+        name: 'Lumi',
+        short_name: 'Lumi',
+        description: 'Lumi is a private, local-first budgeting app.',
         theme_color: '#fcfcfd',
         background_color: '#fcfcfd',
         display: 'standalone',

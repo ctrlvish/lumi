@@ -49,9 +49,13 @@ export default function AppHeader({ onLogTransaction } : AppHeaderProps) {
                     <div className="flex h-full items-center">
                         <NavLink
                             to='/'
-                            className="relative inline-flex font-heading text-sm font-normal text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:font-normal sm:text-base"
+                            className="relative inline-flex items-center gap-0.5 select-none font-heading text-sm font-medium text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-base"
                         >
-                            budgeting tool
+                            <span
+                                aria-hidden="true"
+                                className="size-5 shrink-0 bg-current [mask:url(/brand/fairy-silhouette.svg)_center/contain_no-repeat]"
+                            />
+                            Lumi
                         </NavLink>
                     </div>
                     <nav className="hidden items-center gap-2 sm:flex" aria-label="Primary navigation">

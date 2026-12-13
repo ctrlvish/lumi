@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="public/favicon.svg" alt="Budgeting Tool fairy icon" width="150" />
-  <h1>Budgeting Tool</h1>
+  <img src="public/favicon.svg" alt="Lumi fairy icon" width="150" />
+  <h1>Lumi</h1>
   <p>A simple, local-first way to understand where your money goes.</p>
   <p><strong>Works offline · Syncs across devices · Installs like an app</strong></p>
   <p><a href="https://budget.ctrlvish.me"><strong>Open the app →</strong></a></p>

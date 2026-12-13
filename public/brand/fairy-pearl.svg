@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
-  <title>Budgeting Tool fairy — Pearl</title>
+  <title>Lumi fairy — Pearl</title>
   <defs>
     <linearGradient id="surface" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse"><stop stop-color="#fcfcfd"/><stop offset="1" stop-color="#eeedf4"/></linearGradient>
     <radialGradient id="glow"><stop stop-color="#d8d0ee" stop-opacity=".32"/><stop offset="1" stop-color="#d8d0ee" stop-opacity="0"/></radialGradient>
