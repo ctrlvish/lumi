@@ -59,11 +59,20 @@ const defaultCategories : Category[] = [
     }
 ]
 
+export interface Backup {
+    id: string
+    account: string
+    created: number
+    data: string
+}
+
 export class BudgetDatabase extends Dexie {
     categories! : Table<Category>
     budgetSettings! : Table<BudgetSetting>
     transactionTemplates! : Table<TransactionTemplate>
     transactions! : Table<Transaction>
+
+    history!: Table<Backup>
 
     constructor() {
         super('budgeting-tool-db', {
@@ -75,7 +84,11 @@ export class BudgetDatabase extends Dexie {
             transactionTemplates : 'id, categoryId',
             transactions : 'id, type, date, categoryId, transactionTemplateId'
         })
+        this.version(2).stores({
+            history: 'id, account'
+        })
         this.cloud.configure({
+            unsyncedTables: ['history'],
             databaseUrl: import.meta.env.VITE_DEXIE_CLOUD_URL,
             customLoginGui: true
         })
