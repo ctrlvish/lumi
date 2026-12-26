@@ -64,7 +64,7 @@ export default function Settings({ onOpenHowTo } : SettingsProps) {
             <section id="backups" className="settings-section" aria-labelledby="backup-section-title">
                 <div className="settings-section-intro">
                     <h2 id="backup-section-title">Backups</h2>
-                    <p>Lumi saves your last 20 versions in this browser.</p>
+                    <p>Save a copy of your budget or open a backup file.</p>
                 </div>
                 <BackupSettings />
             </section>

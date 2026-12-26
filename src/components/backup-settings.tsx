@@ -1,19 +1,15 @@
 import { useRef, useState } from 'react'
-import { useLiveQuery, useObservable } from 'dexie-react-hooks'
-import { Download, RotateCcw } from 'lucide-react'
+import { useObservable } from 'dexie-react-hooks'
+import { Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { db } from '@/lib/db'
-import { currentAccount, history, parseSnapshot, restore, type Snapshot } from '@/lib/backups'
+import { currentAccount, exportBudget, restore, type Snapshot } from '@/lib/backups'
 import { decryptBackup, encryptBackup } from '@/lib/backup-file'
 import { Card, CardContent } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
-
-const timestamp = new Intl.DateTimeFormat(undefined, {
-    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
-})
+import { useSignIn } from '@/lib/use-sign-in'
 
 type Action =
     | { type: 'download', data: string, key: string, name: string }
@@ -21,29 +17,17 @@ type Action =
     | { type: 'restore', snapshot: Snapshot, name: string }
 
 export default function BackupSettings() {
-    useObservable(db.cloud.currentUser)
+    const user = useObservable(db.cloud.currentUser)
     const account = currentAccount()
-    return <Recovery key={account} account={account} />
+    return <Recovery key={account} account={account} signedIn={Boolean(user?.isLoggedIn)} />
 }
 
-function Recovery({ account }: { account: string }) {
-    const copies = useLiveQuery(() => history(account), [account], [])
-    const [selected, setSelected] = useState<string>()
+function Recovery({ account, signedIn }: { account: string, signedIn: boolean }) {
+    const { isLoggingIn, handleLogin } = useSignIn()
     const [action, setAction] = useState<Action>()
     const [busy, setBusy] = useState(false)
     const [copied, setCopied] = useState(false)
     const fileInput = useRef<HTMLInputElement>(null)
-    const copy = copies.find(item => item.id === selected) ?? copies[0]
-    const label = copy ? new Date(copy.created).toLocaleString() : ''
-
-    function preview() {
-        if (!copy) return
-        try {
-            setAction({ type: 'restore', snapshot: parseSnapshot(copy.data), name: label })
-        } catch {
-            toast.error('Could not read this backup')
-        }
-    }
 
     async function run(task: () => Promise<void>, error: string) {
         setBusy(true)
@@ -59,41 +43,32 @@ function Recovery({ account }: { account: string }) {
     return (
         <Card>
             <CardContent className="grid gap-3">
-                <div className="grid gap-3 min-[1100px]:grid-cols-[minmax(0,1fr)_auto]">
-                    <Select value={copy?.id ?? null} onValueChange={id => setSelected(id ?? undefined)} disabled={!copy}>
-                        <SelectTrigger aria-label="Backup version" className="w-full min-w-0 px-4">
-                            <SelectValue placeholder="No backups yet">
-                                {copy && (copy === copies[0] ? 'Latest — ' + timestamp.format(copy.created) : timestamp.format(copy.created))}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false} className="max-h-[264px]">
-                            {copies.map((item, index) => (
-                                <SelectItem key={item.id} value={item.id} className="min-h-11 pl-3">
-                                    {index === 0 ? 'Latest — ' : ''}{timestamp.format(item.created)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <div className="grid grid-cols-2 gap-2">
-                        <Button className="h-11 px-2 sm:px-5" disabled={!copy} onClick={preview}>
-                            <RotateCcw /> Restore
-                        </Button>
-                        <Button className="h-11 px-2 sm:px-5" disabled={!copy} onClick={() => {
-                            if (!copy) return
-                            setCopied(false)
-                            setAction({
-                                type: 'download', data: copy.data,
-                                key: crypto.randomUUID().replaceAll('-', ''),
-                                name: 'lumi-' + new Date(copy.created).toISOString().slice(0, 10) + '.lumi'
-                            })
-                        }}>
-                            <Download /> Download
+                {!signedIn && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p className="font-medium">Sign in for automatic backups</p>
+                            <p className="text-muted-foreground">Clearing site data removes your local budget.</p>
+                        </div>
+                        <Button className="w-full sm:w-auto" disabled={isLoggingIn} onClick={handleLogin}>
+                            {isLoggingIn ? 'Signing in…' : 'Sign in'}
                         </Button>
                     </div>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                    <Button className="h-11 w-full px-4 sm:w-auto" disabled={busy} onClick={() => run(async () => {
+                        setCopied(false)
+                        setAction({
+                            type: 'download', data: await exportBudget(),
+                            key: crypto.randomUUID().replaceAll('-', ''),
+                            name: 'lumi-' + new Date().toISOString().slice(0, 10) + '.lumi'
+                        })
+                    }, 'Could not prepare backup')}>
+                        <Download /> Download backup
+                    </Button>
+                    <Button className="h-11 w-full px-4 sm:w-auto" onClick={() => fileInput.current?.click()}>
+                        Open a backup file
+                    </Button>
                 </div>
-                <Button variant="link" className="justify-self-start px-0" onClick={() => fileInput.current?.click()}>
-                    Open a backup file
-                </Button>
                 <input ref={fileInput} hidden type="file" accept=".lumi" onChange={event => {
                     const file = event.target.files?.[0]
                     event.target.value = ''
@@ -160,14 +135,13 @@ function Recovery({ account }: { account: string }) {
                             <DialogHeader>
                                 <DialogTitle>Restore this backup?</DialogTitle>
                                 <DialogDescription className="break-words">
-                                    Replace your budget with {action.name}. Your current version will stay in browser history.
+                                    Replace your entire budget with {action.name}?
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="grid grid-cols-2 gap-2">
                                 <Button className="h-11" disabled={busy} onClick={() => setAction(undefined)}>Cancel</Button>
                                 <Button className="h-11" variant="destructive" disabled={busy} onClick={() => run(async () => {
                                     await restore(action.snapshot, account)
-                                    setSelected(undefined)
                                     setAction(undefined)
                                     toast.success('Budget restored')
                                 }, 'Could not restore backup')}>

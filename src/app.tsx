@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react'
-import { watchBudget } from './lib/backups'
-import { toast } from 'sonner'
+import { useState } from 'react'
 import AppHeader from './components/app-header'
 import TransactionDialog from './components/transaction-dialog'
 import { Route, Routes } from 'react-router'
@@ -17,7 +15,6 @@ import HowToDialog from './components/how-to-dialog'
 const HOW_TO_SEEN_KEY = 'budgeting-tool-how-to-seen'
 
 function App() {
-    useEffect(() => watchBudget(() => toast.error('Could not save browser history')), [])
     const [isTransactionDialogOpen, setIsTransactionDialogOpen] = useState(false)
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
     const [initialTransactionType, setInitialTransactionType] = useState<TransactionType | null>(null)
