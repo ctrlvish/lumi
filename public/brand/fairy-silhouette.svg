@@ -12,5 +12,5 @@
             <use href="#fairy" fill="black"/>
         </mask>
     </defs>
-    <use href="#fairy" fill="none" stroke="black" stroke-width="20" stroke-linejoin="round" mask="url(#outside)"/>
+    <use href="#fairy" fill="none" stroke="black" stroke-width="22" stroke-linejoin="round" mask="url(#outside)"/>
 </svg>
