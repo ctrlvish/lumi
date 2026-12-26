@@ -1,3 +1,5 @@
+import { useObservable } from 'dexie-react-hooks'
+import { db } from '@/lib/db'
 import BackupSettings from '../components/backup-settings'
 import { BudgetSetup, TransactionTemplates, Categories, AccountSettings } from '../components'
 import { ArrowDown, Info } from 'lucide-react'
@@ -17,6 +19,7 @@ const sections = [
 ]
 
 export default function Settings({ onOpenHowTo } : SettingsProps) {
+    const user = useObservable(db.cloud.currentUser)
     return (
         <main className="settings-page">
             <header className="settings-heading">
@@ -64,7 +67,7 @@ export default function Settings({ onOpenHowTo } : SettingsProps) {
             <section id="backups" className="settings-section" aria-labelledby="backup-section-title">
                 <div className="settings-section-intro">
                     <h2 id="backup-section-title">Backups</h2>
-                    <p>Save a copy of your budget or open a backup file.</p>
+                    <p>{user?.isLoggedIn ? 'Lumi backs up your budget automatically.' : 'Save a copy of your budget or open a backup file.'}</p>
                 </div>
                 <BackupSettings />
             </section>
