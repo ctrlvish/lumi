@@ -279,10 +279,7 @@ export default function Transactions({ onLogTransaction, onEditTransaction } : T
     return (
     <main className="app-page transactions-page">
         <header className="page-heading flex items-start justify-between gap-4">
-            <div className="space-y-1">
-                <h1>Transactions</h1>
-                <p className='text-sm text-muted-foreground'>Your income and spending, in one place.</p>
-            </div>
+            <h1>Transactions</h1>
             <div className="hidden shrink-0 sm:flex">
                 <Button
                     variant="secondary"

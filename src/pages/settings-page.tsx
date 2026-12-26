@@ -18,10 +18,7 @@ export default function Settings({ onOpenHowTo } : SettingsProps) {
     return (
         <main className="settings-page">
             <header className="settings-heading">
-                <div>
-                    <h1>Settings</h1>
-                    <p>Your budget, organised your way.</p>
-                </div>
+                <h1>Settings</h1>
                 <Button type="button" variant="plain" onClick={onOpenHowTo}>
                     <Info className="size-4" /> How to use
                 </Button>

@@ -1,7 +1,6 @@
 .settings-page { max-width: 1180px; margin: auto; padding: 54px 36px 80px; }
 .settings-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .settings-heading h1 { font-family: var(--font-heading); font-size: clamp(38px, 5vw, 54px); font-weight: 450; letter-spacing: -2px; line-height: 1.15; }
-.settings-heading p { margin-top: 14px; color: var(--muted-foreground); font-size: 15px; }
 .settings-index { display: flex; flex-wrap: wrap; gap: 10px; margin: 32px 0 12px; }
 .settings-index a { display: inline-flex; align-items: center; gap: 14px; padding: 9px 15px; border: 1px solid var(--border); border-radius: 99px; font-size: 13px; transition: background 150ms; }
 .settings-index a:hover { background: var(--secondary); }
