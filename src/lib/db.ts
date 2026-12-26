@@ -73,6 +73,7 @@ export class BudgetDatabase extends Dexie {
     transactions! : Table<Transaction>
 
     history!: Table<Backup>
+    backups!: Table<Backup>
 
     constructor() {
         super('budgeting-tool-db', {
@@ -86,6 +87,9 @@ export class BudgetDatabase extends Dexie {
         })
         this.version(2).stores({
             history: 'id, account'
+        })
+        this.version(3).stores({
+            backups: 'id, account'
         })
         this.cloud.configure({
             unsyncedTables: ['history'],

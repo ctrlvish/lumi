@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { useLiveQuery, useObservable } from 'dexie-react-hooks'
 import { toast } from 'sonner'
+import { cloudHistory, hasPendingBackups } from '@/lib/cloud-backups'
 import { watchFolder } from '@/lib/folder-backup'
 import { db } from '@/lib/db'
 import { currentAccount, exportBudget, history, parseSnapshot, restore, type Snapshot } from '@/lib/backups'
@@ -10,12 +11,12 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 
 export default function BackupSettings() {
-    useObservable(db.cloud.currentUser)
+    const user = useObservable(db.cloud.currentUser)
     const account = currentAccount()
-    return <Recovery key={account} account={account} />
+    return <Recovery key={account} account={account} signedIn={Boolean(user?.isLoggedIn)} />
 }
 
-function Recovery({ account }: { account: string }) {
+function Recovery({ account, signedIn }: { account: string, signedIn: boolean }) {
     const copies = useLiveQuery(() => history(account), [account], [])
     const [preview, setPreview] = useState<Snapshot>()
     const [password, setPassword] = useState('')
@@ -69,8 +70,8 @@ function Recovery({ account }: { account: string }) {
             </CardHeader>
             <CardContent className="grid gap-4">
                 <p className="text-muted-foreground">
-                    Lumi keeps up to 20 recent versions in this browser. Save an encrypted file elsewhere
-                    to recover after clearing site data. Keep your password safe.
+                    Lumi keeps up to 20 recent versions in this browser. Logging out or clearing site data
+                    removes them. Save an encrypted file elsewhere and keep your password safe.
                 </p>
                 <fieldset disabled={busy} className="grid gap-3">
                     <label className="grid gap-1">
@@ -95,6 +96,7 @@ function Recovery({ account }: { account: string }) {
                     </div>
                     {window.showDirectoryPicker && <FolderBackup password={password} clear={() => setPassword('')} />}
                     <p className="text-muted-foreground">Use at least 8 characters for a new backup.</p>
+                    {signedIn && <CloudHistory account={account} show={show} />}
                     <label className="grid gap-1">
                         Browser history
                         <select className="min-w-0 rounded-lg border bg-background p-2" value=""
@@ -132,6 +134,46 @@ function Recovery({ account }: { account: string }) {
                 </fieldset>
             </CardContent>
         </Card>
+    )
+}
+
+function CloudHistory({ account, show }: { account: string, show: (snapshot: Snapshot) => void }) {
+    const sync = useObservable(db.cloud.syncState)
+    const copies = useLiveQuery(() => cloudHistory(account), [account], [])
+    const data = useLiveQuery(exportBudget)
+    const latest = copies[0]
+    const queued = useLiveQuery(hasPendingBackups)
+    const offline = sync?.phase === 'offline' || sync?.status === 'offline'
+    const confirmed = sync?.phase === 'in-sync' && !offline && queued === false
+    const pending = !confirmed || !latest || latest.data !== data
+
+    return (
+        <div className="grid gap-1">
+            <label className="grid gap-1">
+                Cloud history
+                <select className="min-w-0 rounded-lg border bg-background p-2" value=""
+                    onChange={event => {
+                        const copy = copies.find(item => item.id === event.target.value)
+                        if (!copy) return
+                        try {
+                            show(parseSnapshot(copy.data))
+                        } catch {
+                            toast.error('Could not read this backup')
+                        }
+                    }}>
+                    <option value="">Choose a version</option>
+                    {copies.map(copy => (
+                        <option key={copy.id} value={copy.id}>{new Date(copy.created).toLocaleString()}</option>
+                    ))}
+                </select>
+            </label>
+            <p className="text-muted-foreground" role="status">
+                {confirmed && latest && 'Latest cloud backup ' + new Date(latest.created).toLocaleString() + '. '}
+                {sync?.phase === 'error' ? 'Cloud sync failed. Check Account.' :
+                    offline ? 'Offline. Backups resume when you reconnect.' :
+                    pending ? 'Waiting for cloud backup…' : 'All changes backed up.'}
+            </p>
+        </div>
     )
 }
 

@@ -37,9 +37,9 @@ export function currentAccount() {
     return user.isLoggedIn ? user.userId! : 'offline'
 }
 
-const tables = [db.categories, db.budgetSettings, db.transactionTemplates, db.transactions]
+export const tables = [db.categories, db.budgetSettings, db.transactionTemplates, db.transactions]
 
-async function readBudget() {
+export async function readBudget() {
     return budget.parse({
         version: 1,
         categories: await db.categories.toArray(),
