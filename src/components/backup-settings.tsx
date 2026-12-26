@@ -1,14 +1,31 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState } from 'react'
 import { useLiveQuery, useObservable } from 'dexie-react-hooks'
+import { Download, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { cloudHistory, hasPendingBackups } from '@/lib/cloud-backups'
-import { watchFolder } from '@/lib/folder-backup'
 import { db } from '@/lib/db'
 import { currentAccount, exportBudget, history, parseSnapshot, restore, type Snapshot } from '@/lib/backups'
 import { decryptBackup, encryptBackup } from '@/lib/backup-file'
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
+import { Card, CardContent } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
+
+const timestamp = new Intl.DateTimeFormat(undefined, {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+})
+
+function formatVersion(created: number) {
+    const date = new Date(created)
+    if (date.getFullYear() === new Date().getFullYear()) return timestamp.format(date)
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+type Action =
+    | { type: 'download', data: string, key: string, name: string }
+    | { type: 'open', file: File }
+    | { type: 'restore', snapshot: Snapshot, name: string }
 
 export default function BackupSettings() {
     const user = useObservable(db.cloud.currentUser)
@@ -16,17 +33,48 @@ export default function BackupSettings() {
     return <Recovery key={account} account={account} signedIn={Boolean(user?.isLoggedIn)} />
 }
 
-function Recovery({ account, signedIn }: { account: string, signedIn: boolean }) {
-    const copies = useLiveQuery(() => history(account), [account], [])
-    const [preview, setPreview] = useState<Snapshot>()
-    const [password, setPassword] = useState('')
-    const [busy, setBusy] = useState(false)
-    const [selected, setSelected] = useState('')
+function useVersions(account: string, signedIn: boolean) {
+    const sync = useObservable(db.cloud.syncState)
+    const browser = useLiveQuery(() => history(account), [account], [])
+    const cloud = useLiveQuery(() => signedIn ? cloudHistory(account) : [], [account, signedIn], [])
+    const queued = useLiveQuery(() => signedIn && hasPendingBackups(), [signedIn])
+    const data = useLiveQuery(() => signedIn ? exportBudget() : '', [signedIn])
+    if (!signedIn) return { copies: browser, status: '' }
 
-    async function run(action: () => Promise<void>, error: string) {
+    const saved = new Set(cloud.map(copy => copy.data))
+    const local = browser.filter(copy => !saved.has(copy.data))
+    const copies = [...cloud, ...local].sort((a, b) => b.created - a.created)
+    const offline = sync?.phase === 'offline' || sync?.status === 'offline'
+    const pending = sync?.phase !== 'in-sync' || queued !== false || cloud[0]?.data !== data
+    const status = offline ? 'Offline. Backups resume when you reconnect.'
+        : sync?.phase === 'error' ? 'Cloud sync failed. Check Account.'
+        : pending ? 'Waiting to back up changes…' : ''
+    return { copies, status }
+}
+
+function Recovery({ account, signedIn }: { account: string, signedIn: boolean }) {
+    const { copies, status } = useVersions(account, signedIn)
+    const [selected, setSelected] = useState<string>()
+    const [action, setAction] = useState<Action>()
+    const [busy, setBusy] = useState(false)
+    const [copied, setCopied] = useState(false)
+    const fileInput = useRef<HTMLInputElement>(null)
+    const copy = copies.find(item => item.id === selected) ?? copies[0]
+    const label = copy ? new Date(copy.created).toLocaleString() : ''
+
+    function preview() {
+        if (!copy) return
+        try {
+            setAction({ type: 'restore', snapshot: parseSnapshot(copy.data), name: label })
+        } catch {
+            toast.error('Could not read this backup')
+        }
+    }
+
+    async function run(task: () => Promise<void>, error: string) {
         setBusy(true)
         try {
-            await action()
+            await task()
         } catch {
             toast.error(error)
         } finally {
@@ -34,199 +82,129 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
         }
     }
 
-    function show(snapshot: Snapshot) {
-        setSelected('')
-        setPreview(snapshot)
-        setPassword('')
-    }
-
-    async function download() {
-        const file = await encryptBackup(await exportBudget(), password)
-        const link = document.createElement('a')
-        link.href = URL.createObjectURL(file)
-        link.download = 'lumi-' + new Date().toISOString().slice(0, 10) + '.lumi'
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-        setPassword('')
-    }
-
-    function recover() {
-        if (!preview) return
-        const message = selected
-            ? 'Restore this transaction? This replaces any existing version of it.'
-            : 'Replace your entire budget with this backup? Changes will sync if you are signed in.'
-        if (!window.confirm(message)) return
-        void run(async () => {
-            await restore(preview, account, selected)
-            setPreview(undefined)
-            toast.success('Backup restored')
-        }, 'Restore failed. Your budget was left intact.')
-    }
-
     return (
         <Card>
-            <CardHeader>
-                <CardTitle>Backups</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-                <p className="text-muted-foreground">
-                    Lumi keeps up to 20 recent versions in this browser. Logging out or clearing site data
-                    removes them. Save an encrypted file elsewhere and keep your password safe.
-                </p>
-                <fieldset disabled={busy} className="grid gap-3">
-                    <label className="grid gap-1">
-                        Backup password
-                        <Input type="password" autoComplete="off" value={password}
-                            onChange={event => setPassword(event.target.value)} />
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                        <Button disabled={password.length < 8 || busy}
-                            onClick={() => run(download, 'Could not create backup')}>
-                            Download backup
-                        </Button>
-                        <Button disabled={!password || busy} onClick={() => document.getElementById('backup-file')?.click()}>
-                            Open backup
-                        </Button>
-                        <input hidden id="backup-file" type="file" accept=".lumi" onChange={event => {
-                            const file = event.target.files?.[0]
-                            event.target.value = ''
-                            if (file) void run(async () => show(await decryptBackup(file, password)),
-                                'Check your password and backup file')
-                        }} />
-                    </div>
-                    {window.showDirectoryPicker && <FolderBackup password={password} clear={() => setPassword('')} />}
-                    <p className="text-muted-foreground">Use at least 8 characters for a new backup.</p>
-                    {signedIn && <CloudHistory account={account} show={show} />}
-                    <label className="grid gap-1">
-                        Browser history
-                        <select className="min-w-0 rounded-lg border bg-background p-2" value=""
-                            onChange={event => {
-                                const copy = copies.find(item => item.id === event.target.value)
-                                if (copy) show(parseSnapshot(copy.data))
-                            }}>
-                            <option value="">Choose a version</option>
-                            {copies.map(copy => (
-                                <option key={copy.id} value={copy.id}>{new Date(copy.created).toLocaleString()}</option>
+            <CardContent className="grid gap-3">
+                <div className="grid gap-3 min-[1100px]:grid-cols-[minmax(0,1fr)_auto]">
+                    <Select value={copy?.id ?? null} onValueChange={id => setSelected(id ?? undefined)} disabled={!copy}>
+                        <SelectTrigger aria-label="Backup version" className="w-full min-w-0 px-4">
+                            <SelectValue placeholder="No backups yet">
+                                {copy && (copy === copies[0] ? 'Latest — ' + formatVersion(copy.created) : formatVersion(copy.created))}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false} className="max-h-[264px]">
+                            {copies.map((item, index) => (
+                                <SelectItem key={item.id} value={item.id} className="min-h-11 pl-3">
+                                    {index === 0 ? 'Latest — ' : ''}{formatVersion(item.created)}
+                                </SelectItem>
                             ))}
-                        </select>
-                    </label>
-                    {preview && (
-                        <div className="grid gap-3 border-t pt-4">
-                            <p>{preview.transactions.length} transactions · {preview.categories.length} categories · {preview.transactionTemplates.length} shortcuts</p>
-                            <label className="grid gap-1">
-                                Restore
-                                <select className="min-w-0 rounded-lg border bg-background p-2" value={selected}
-                                    onChange={event => setSelected(event.target.value)}>
-                                    <option value="">Entire budget</option>
-                                    {preview.transactions.map(row => (
-                                        <option key={row.id} value={row.id}>
-                                            {row.date} · {row.description} · {(row.amountCents / 100).toFixed(2)}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <div className="flex gap-2">
-                                <Button variant="destructive" onClick={recover}>Restore</Button>
-                                <Button onClick={() => setPreview(undefined)}>Cancel</Button>
-                            </div>
-                        </div>
-                    )}
-                </fieldset>
+                        </SelectContent>
+                    </Select>
+                    <div className="grid grid-cols-2 gap-2">
+                        <Button className="h-11 px-2 sm:px-5" disabled={!copy} onClick={preview}>
+                            <RotateCcw /> Restore
+                        </Button>
+                        <Button className="h-11 px-2 sm:px-5" disabled={!copy} onClick={() => {
+                            if (!copy) return
+                            setCopied(false)
+                            setAction({
+                                type: 'download', data: copy.data,
+                                key: crypto.randomUUID().replaceAll('-', ''),
+                                name: 'lumi-' + new Date(copy.created).toISOString().slice(0, 10) + '.lumi'
+                            })
+                        }}>
+                            <Download /> Download
+                        </Button>
+                    </div>
+                </div>
+                {status && <p role="status" className="text-muted-foreground">{status}</p>}
+                <Button variant="link" className="justify-self-start px-0" onClick={() => fileInput.current?.click()}>
+                    Open a backup file
+                </Button>
+                <input ref={fileInput} hidden type="file" accept=".lumi" onChange={event => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) setAction({ type: 'open', file })
+                }} />
             </CardContent>
+            <Dialog open={Boolean(action)} onOpenChange={open => {
+                if (!open && !busy) setAction(undefined)
+            }}>
+                <DialogContent className="min-w-0 grid-cols-1">
+                    {action?.type === 'download' && (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>Save your recovery key</DialogTitle>
+                                <DialogDescription>Keep this key separately. You’ll need it to open this file.</DialogDescription>
+                            </DialogHeader>
+                            <code className="select-all rounded-lg bg-muted p-3 text-center text-sm leading-6">
+                                <span className="block">{action.key.slice(0, 16)}</span>
+                                <span className="block">{action.key.slice(16)}</span>
+                            </code>
+                            <div className="grid grid-cols-2 gap-2">
+                                <Button className="h-11" disabled={busy} onClick={() => run(async () => {
+                                    await navigator.clipboard.writeText(action.key)
+                                    setCopied(true)
+                                }, 'Select and copy the key manually')}>
+                                    {copied ? 'Copied' : 'Copy key'}
+                                </Button>
+                                <Button className="h-11" disabled={busy} onClick={() => run(async () => {
+                                    const file = await encryptBackup(action.data, action.key)
+                                    const link = document.createElement('a')
+                                    link.href = URL.createObjectURL(file)
+                                    link.download = action.name
+                                    link.click()
+                                    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+                                    setAction(undefined)
+                                }, 'Could not download backup')}>
+                                    Download
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                    {action?.type === 'open' && (
+                        <form className="grid min-w-0 gap-4" onSubmit={event => {
+                            event.preventDefault()
+                            const key = String(new FormData(event.currentTarget).get('key'))
+                            void run(async () => {
+                                const snapshot = await decryptBackup(action.file, key.replace(/\s/g, ''))
+                                setAction({ type: 'restore', snapshot, name: 'the selected file' })
+                            }, 'Check the recovery key and file')
+                        }}>
+                            <DialogHeader>
+                                <DialogTitle>Open backup</DialogTitle>
+                                <DialogDescription className="break-all">{action.file.name}</DialogDescription>
+                            </DialogHeader>
+                            <label className="grid gap-2">
+                                Recovery key
+                                <Input name="key" autoComplete="off" spellCheck={false} required className="h-11" />
+                            </label>
+                            <Button className="h-11" disabled={busy} type="submit">Open backup</Button>
+                        </form>
+                    )}
+                    {action?.type === 'restore' && (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>Restore this backup?</DialogTitle>
+                                <DialogDescription className="break-words">
+                                    Replace your budget with {action.name}. Your current version will stay in browser history.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid grid-cols-2 gap-2">
+                                <Button className="h-11" disabled={busy} onClick={() => setAction(undefined)}>Cancel</Button>
+                                <Button className="h-11" variant="destructive" disabled={busy} onClick={() => run(async () => {
+                                    await restore(action.snapshot, account)
+                                    setSelected(undefined)
+                                    setAction(undefined)
+                                    toast.success('Budget restored')
+                                }, 'Could not restore backup')}>
+                                    Restore
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
         </Card>
-    )
-}
-
-function CloudHistory({ account, show }: { account: string, show: (snapshot: Snapshot) => void }) {
-    const sync = useObservable(db.cloud.syncState)
-    const copies = useLiveQuery(() => cloudHistory(account), [account], [])
-    const data = useLiveQuery(exportBudget)
-    const latest = copies[0]
-    const queued = useLiveQuery(hasPendingBackups)
-    const offline = sync?.phase === 'offline' || sync?.status === 'offline'
-    const confirmed = sync?.phase === 'in-sync' && !offline && queued === false
-    const pending = !confirmed || !latest || latest.data !== data
-
-    return (
-        <div className="grid gap-1">
-            <label className="grid gap-1">
-                Cloud history
-                <select className="min-w-0 rounded-lg border bg-background p-2" value=""
-                    onChange={event => {
-                        const copy = copies.find(item => item.id === event.target.value)
-                        if (!copy) return
-                        try {
-                            show(parseSnapshot(copy.data))
-                        } catch {
-                            toast.error('Could not read this backup')
-                        }
-                    }}>
-                    <option value="">Choose a version</option>
-                    {copies.map(copy => (
-                        <option key={copy.id} value={copy.id}>{new Date(copy.created).toLocaleString()}</option>
-                    ))}
-                </select>
-            </label>
-            <p className="text-muted-foreground" role="status">
-                {confirmed && latest && 'Latest cloud backup ' + new Date(latest.created).toLocaleString() + '. '}
-                {sync?.phase === 'error' ? 'Cloud sync failed. Check Account.' :
-                    offline ? 'Offline. Backups resume when you reconnect.' :
-                    pending ? 'Waiting for cloud backup…' : 'All changes backed up.'}
-            </p>
-        </div>
-    )
-}
-
-let stopFolder: (() => void) | undefined
-let folderStatus = { active: false, saved: 0 }
-const listeners = new Set<() => void>()
-
-function subscribeFolder(listener: () => void) {
-    listeners.add(listener)
-    return () => listeners.delete(listener)
-}
-
-function updateFolder(active: boolean, saved = 0) {
-    folderStatus = { active, saved }
-    listeners.forEach(listener => listener())
-}
-
-function FolderBackup({ password, clear }: { password: string, clear: () => void }) {
-    const { active, saved } = useSyncExternalStore(subscribeFolder, () => folderStatus)
-    const [starting, setStarting] = useState(false)
-
-    async function start() {
-        setStarting(true)
-        try {
-            stopFolder = await watchFolder(password, time => {
-                updateFolder(true, time)
-            }, failed => {
-                stopFolder = undefined
-                updateFolder(false)
-                if (failed) toast.error('Folder backup stopped. Check folder access.')
-            })
-            updateFolder(true)
-            clear()
-        } catch (error) {
-            if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                toast.error('Could not open folder')
-            }
-        } finally {
-            setStarting(false)
-        }
-    }
-
-    return (
-        <div className="grid gap-2">
-            {active ? (
-                <>
-                    <p>{saved ? 'Folder saved ' + new Date(saved).toLocaleString() : 'Saving to folder…'}</p>
-                    <Button onClick={() => stopFolder?.()}>Stop folder backups</Button>
-                </>
-            ) : (
-                <Button disabled={password.length < 8 || starting} onClick={start}>Choose backup folder</Button>
-            )}
-            <p className="text-muted-foreground">Update one encrypted file as you edit. Reconnect after reloading or closing this tab.</p>
-        </div>
     )
 }
