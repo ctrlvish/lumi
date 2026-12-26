@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useLiveQuery, useObservable } from 'dexie-react-hooks'
-import { Download, RotateCcw } from 'lucide-react'
+import { Check, Copy, Download, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { cloudHistory, hasPendingBackups, restoreCloudBackup } from '@/lib/cloud-backups'
 import { useSignIn } from '@/lib/use-sign-in'
@@ -53,6 +53,7 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
     const [selected, setSelected] = useState<string>()
     const [action, setAction] = useState<Action>()
     const [busy, setBusy] = useState(false)
+    const [downloaded, setDownloaded] = useState(false)
     const [copied, setCopied] = useState(false)
     const fileInput = useRef<HTMLInputElement>(null)
     const copy = copies.find(item => item.id === selected) ?? copies[0]
@@ -103,6 +104,7 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
                             </Button>
                             <Button className="h-11 px-2 sm:px-5" disabled={!copy} onClick={() => {
                                 if (!copy) return
+                                setDownloaded(false)
                                 setCopied(false)
                                 setAction({
                                     type: 'download', data: copy.data,
@@ -127,6 +129,7 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                             <Button className="h-11 w-full px-4 sm:w-auto" disabled={busy} onClick={() => run(async () => {
+                                setDownloaded(false)
                                 setCopied(false)
                                 setAction({
                                     type: 'download', data: await exportBudget(),
@@ -152,7 +155,7 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
                     if (file) setAction({ type: 'open', file })
                 }} />
             </CardContent>
-            <Dialog open={Boolean(action)} onOpenChange={open => {
+            <Dialog disablePointerDismissal={action?.type === 'download'} open={Boolean(action)} onOpenChange={open => {
                 if (!open && !busy) setAction(undefined)
             }}>
                 <DialogContent className="min-w-0 grid-cols-1">
@@ -160,31 +163,39 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
                         <>
                             <DialogHeader>
                                 <DialogTitle>Save your recovery key</DialogTitle>
-                                <DialogDescription>Keep this key separately. You’ll need it to open this file.</DialogDescription>
+                                <DialogDescription>
+                                    You need this key to open your backup. Lumi only shows it once.
+                                </DialogDescription>
                             </DialogHeader>
-                            <code className="select-all rounded-lg bg-muted p-3 text-center text-sm leading-6">
-                                <span className="block">{action.key.slice(0, 16)}</span>
-                                <span className="block">{action.key.slice(16)}</span>
-                            </code>
-                            <div className="grid grid-cols-2 gap-2">
-                                <Button className="h-11" disabled={busy} onClick={() => run(async () => {
-                                    await navigator.clipboard.writeText(action.key)
-                                    setCopied(true)
-                                }, 'Select and copy the key manually')}>
-                                    {copied ? 'Copied' : 'Copy key'}
-                                </Button>
-                                <Button className="h-11" disabled={busy} onClick={() => run(async () => {
-                                    const file = await encryptBackup(action.data, action.key)
-                                    const link = document.createElement('a')
-                                    link.href = URL.createObjectURL(file)
-                                    link.download = action.name
-                                    link.click()
-                                    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-                                    setAction(undefined)
-                                }, 'Could not download backup')}>
-                                    Download
+                            <div className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+                                <code className="select-all text-xs leading-5 sm:text-sm">
+                                    <span className="block">{action.key.slice(0, 16)}</span>
+                                    <span className="block">{action.key.slice(16)}</span>
+                                </code>
+                                <Button variant="ghost" size="icon" className="size-10 shrink-0"
+                                    aria-label={copied ? 'Key copied' : 'Copy recovery key'}
+                                    title={copied ? 'Key copied' : 'Copy recovery key'}
+                                    disabled={busy} onClick={() => run(async () => {
+                                        await navigator.clipboard.writeText(action.key)
+                                        setCopied(true)
+                                    }, 'Select and copy the key manually')}>
+                                    {copied ? <Check /> : <Copy />}
                                 </Button>
                             </div>
+                            <p role="status" className="text-sm text-muted-foreground">
+                                {copied ? 'Key copied. Save it separately from the file.' : 'Copy and save the key before closing.'}
+                            </p>
+                            <Button className="h-11" disabled={busy} onClick={() => run(async () => {
+                                const file = await encryptBackup(action.data, action.key)
+                                const link = document.createElement('a')
+                                link.href = URL.createObjectURL(file)
+                                link.download = action.name
+                                link.click()
+                                setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+                                setDownloaded(true)
+                            }, 'Could not download backup')}>
+                                <Download /> {downloaded ? 'Download again' : 'Download'}
+                            </Button>
                         </>
                     )}
                     {action?.type === 'open' && (
