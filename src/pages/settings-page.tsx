@@ -1,3 +1,4 @@
+import BackupSettings from '../components/backup-settings'
 import { BudgetSetup, TransactionTemplates, Categories, AccountSettings } from '../components'
 import { ArrowDown, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ const sections = [
     { id: 'budget', label: 'Budget' },
     { id: 'categories', label: 'Categories' },
     { id: 'templates', label: 'Shortcuts' },
+    { id: 'backups', label: 'Backups' },
     { id: 'account', label: 'Account' }
 ]
 
@@ -54,6 +56,14 @@ export default function Settings({ onOpenHowTo } : SettingsProps) {
                     <p>Save the transactions you enter often. You choose when to log them.</p>
                 </div>
                 <TransactionTemplates />
+            </section>
+
+            <section id="backups" className="settings-section" aria-labelledby="backup-section-title">
+                <div className="settings-section-intro">
+                    <h2 id="backup-section-title">Backups</h2>
+                    <p>Save a copy of your budget or open a backup file.</p>
+                </div>
+                <BackupSettings />
             </section>
 
             <section id="account" className="settings-section" aria-labelledby="account-section-title">
