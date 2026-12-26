@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useLiveQuery, useObservable } from 'dexie-react-hooks'
 import { toast } from 'sonner'
 import { watchFolder } from '@/lib/folder-backup'
@@ -136,26 +136,34 @@ function Recovery({ account }: { account: string }) {
 }
 
 let stopFolder: (() => void) | undefined
-let lastSaved = 0
+let folderStatus = { active: false, saved: 0 }
+const listeners = new Set<() => void>()
+
+function subscribeFolder(listener: () => void) {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+}
+
+function updateFolder(active: boolean, saved = 0) {
+    folderStatus = { active, saved }
+    listeners.forEach(listener => listener())
+}
 
 function FolderBackup({ password, clear }: { password: string, clear: () => void }) {
-    const [active, setActive] = useState(Boolean(stopFolder))
-    const [saved, setSaved] = useState(lastSaved)
+    const { active, saved } = useSyncExternalStore(subscribeFolder, () => folderStatus)
     const [starting, setStarting] = useState(false)
 
     async function start() {
         setStarting(true)
         try {
             stopFolder = await watchFolder(password, time => {
-                lastSaved = time
-                setSaved(time)
+                updateFolder(true, time)
             }, failed => {
                 stopFolder = undefined
-                lastSaved = 0
-                setActive(false)
+                updateFolder(false)
                 if (failed) toast.error('Folder backup stopped. Check folder access.')
             })
-            setActive(true)
+            updateFolder(true)
             clear()
         } catch (error) {
             if (!(error instanceof DOMException && error.name === 'AbortError')) {
