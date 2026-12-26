@@ -72,7 +72,6 @@ export class BudgetDatabase extends Dexie {
     transactionTemplates! : Table<TransactionTemplate>
     transactions! : Table<Transaction>
 
-    history!: Table<Backup>
     backups!: Table<Backup>
 
     constructor() {
@@ -85,14 +84,10 @@ export class BudgetDatabase extends Dexie {
             transactionTemplates : 'id, categoryId',
             transactions : 'id, type, date, categoryId, transactionTemplateId'
         })
-        this.version(2).stores({
-            history: 'id, account'
-        })
         this.version(3).stores({
             backups: 'id, account'
         })
         this.cloud.configure({
-            unsyncedTables: ['history'],
             databaseUrl: import.meta.env.VITE_DEXIE_CLOUD_URL,
             customLoginGui: true
         })

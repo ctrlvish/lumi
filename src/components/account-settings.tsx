@@ -1,6 +1,6 @@
 import { useObservable } from 'dexie-react-hooks'
 import { useState } from 'react'
-import Dexie from 'dexie'
+import { isUserCancellation, useSignIn } from '@/lib/use-sign-in'
 import { db } from '@/lib/db'
 import {
     Card,
@@ -57,17 +57,12 @@ function getSyncDescription(
     return 'Cloud sync failed — your data is still stored on this device'
 }
 
-function isUserCancellation(error : unknown) {
-    return error instanceof Dexie.AbortError
-        || (error instanceof Error && error.message.includes('User cancelled'))
-}
-
 export default function AccountSettings() {
     const user = useObservable(db.cloud.currentUser)
     const syncState = useObservable(db.cloud.syncState)
     const [isLogoutOpen, setIsLogoutOpen] = useState(false)
     const [isLoggingOut, setIsLoggingOut] = useState(false)
-    const [isLoggingIn, setIsLoggingIn] = useState(false)
+    const { isLoggingIn, handleLogin } = useSignIn()
     const [isSyncing, setIsSyncing] = useState(false)
     const isLoggedIn = Boolean(user?.isLoggedIn)
     const isSyncInProgress = isSyncing
@@ -93,22 +88,6 @@ export default function AccountSettings() {
             toast.error('Couldn’t log out')
         } finally {
             setIsLoggingOut(false)
-        }
-    }
-
-    async function handleLogin() {
-        setIsLoggingIn(true)
-
-        try {
-            await db.cloud.login()
-            await db.cloud.sync({ wait: true, purpose: 'pull' })
-        } catch (error) {
-            if (isUserCancellation(error)) return
-
-            console.error('failed to log in', error)
-            toast.error('Couldn’t sign in')
-        } finally {
-            setIsLoggingIn(false)
         }
     }
 
@@ -184,7 +163,7 @@ export default function AccountSettings() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Log out?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Logging out clears this device’s budget and browser history.
+                            Logging out clears this device’s budget.
                             Synced data and cloud backups return when you sign in again.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

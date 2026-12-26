@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { watchCloudBackups } from './lib/cloud-backups'
-import { watchBudget } from './lib/backups'
 import { toast } from 'sonner'
 import AppHeader from './components/app-header'
 import TransactionDialog from './components/transaction-dialog'
@@ -19,7 +18,6 @@ const HOW_TO_SEEN_KEY = 'budgeting-tool-how-to-seen'
 
 function App() {
     useEffect(() => watchCloudBackups(() => toast.error('Could not save cloud backup')), [])
-    useEffect(() => watchBudget(() => toast.error('Could not save browser history')), [])
     const [isTransactionDialogOpen, setIsTransactionDialogOpen] = useState(false)
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
     const [initialTransactionType, setInitialTransactionType] = useState<TransactionType | null>(null)

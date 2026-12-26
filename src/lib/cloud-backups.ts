@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie'
-import { currentAccount, exportBudget, readBudget, tables } from './backups'
+import { currentAccount, exportBudget, readBudget, restore, tables, type Snapshot } from './backups'
 import { db, type Backup } from './db'
 
 export async function cloudHistory(account: string) {
@@ -41,17 +41,28 @@ export async function saveCloudBackup() {
     const account = user.userId
     if (!user.isLoggedIn || !account || !readyForBackup(account)) return
     await db.transaction('rw', [...tables, db.backups], async () => {
-        const data = JSON.stringify(await readBudget())
-        const copies = await cloudHistory(account)
-        if (!readyForBackup(account)) return
-        const created = Date.now()
-        if (copies[0]?.data !== data) {
-            const copy = { id: crypto.randomUUID(), account, created, data, owner: account, realmId: account }
-            await db.backups.add(copy)
-            copies.unshift(copy)
-        }
-        const expired = expiredCopies(copies, created)
-        if (expired.length) await db.backups.bulkDelete(expired.map(copy => copy.id))
+        await saveVersion(account)
+    })
+}
+
+async function saveVersion(account: string) {
+    const data = JSON.stringify(await readBudget())
+    const copies = await cloudHistory(account)
+    if (!readyForBackup(account)) throw new Error('Cloud sync pending')
+    const created = Date.now()
+    if (copies[0]?.data !== data) {
+        const copy = { id: crypto.randomUUID(), account, created, data, owner: account, realmId: account }
+        await db.backups.add(copy)
+        copies.unshift(copy)
+    }
+    const expired = expiredCopies(copies, created)
+    if (expired.length) await db.backups.bulkDelete(expired.map(copy => copy.id))
+}
+
+export async function restoreCloudBackup(snapshot: Snapshot, account: string) {
+    await db.transaction('rw', [...tables, db.backups], async () => {
+        await saveVersion(account)
+        await restore(snapshot, account)
     })
 }
 
