@@ -1,3 +1,4 @@
+import { useFirstTip } from '@/lib/use-first-tip'
 import { db } from '../lib/db'
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
@@ -36,6 +37,7 @@ function getCategoryGroup(category : Category | undefined) {
 }
 
 export default function TransactionTemplates() {
+    const tip = useFirstTip('shortcuts')
     const [categoryId, setCategoryId] = useState<string | null>(null)
     const [name, setName] = useState('')
     const [amount, setAmount] = useState('')
@@ -142,7 +144,7 @@ const isLoading = liveData === null
         <Card className="w-full min-w-0">
             <CardHeader className="shrink-0">
                 <CardTitle>Transaction templates</CardTitle>
-                <CardDescription>Save templates for transactions you log often</CardDescription>
+                <CardDescription>{tip.visible ? 'Choose this template when logging a transaction to fill in its details.' : 'Save templates for transactions you log often'}</CardDescription>
             </CardHeader>
             <CardContent className="flex min-h-0 flex-1 flex-col gap-4">
                 <div
@@ -204,6 +206,7 @@ const isLoading = liveData === null
                             <Input
                                 className="h-10 sm:h-8"
                                 id="transactionTemplateName"
+                                onFocus={tip.showTip}
                                 type="text"
                                 value={name}
                                 onChange={e => setName(e.target.value)}

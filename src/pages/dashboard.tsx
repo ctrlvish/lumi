@@ -10,6 +10,7 @@ import MonthlyComparison from '@/components/monthly-comparison'
 import { Card, CardContent } from '@/components/ui/card'
 
 interface DashboardProps {
+    showExample: boolean
     onLogTransaction : (date : string, initialType? : TransactionType) => void
 }
 
@@ -19,7 +20,7 @@ const money = (cents : number) => new Intl.NumberFormat('en-AU', {
     style: 'currency', currency: 'AUD'
 }).format(cents / 100)
 
-export default function Dashboard({ onLogTransaction } : DashboardProps) {
+export default function Dashboard({ onLogTransaction, showExample } : DashboardProps) {
     const [loadAttempt, setLoadAttempt] = useState(0)
     const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()))
     const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear())
@@ -84,7 +85,22 @@ export default function Dashboard({ onLogTransaction } : DashboardProps) {
                     />
                 </div>
             </header>
-            {liveData === null ? <DashboardLoading /> : liveData.error ? (
+            {showExample ? (
+                <section className="dashboard-overview tour-example" data-tour="balance">
+                    <p className="text-sm text-muted-foreground">Example budget</p>
+                    <div className="overview-layout">
+                        <div>
+                            <h2 className="text-sm text-muted-foreground">Left to spend</h2>
+                            <p className="balance-amount">$650</p>
+                        </div>
+                        <dl className="overview-totals">
+                            <div className="flex justify-between"><dt>Income</dt><dd>$1,000</dd></div>
+                            <div className="flex justify-between"><dt>Savings target</dt><dd>$200</dd></div>
+                            <div className="flex justify-between"><dt>Spent</dt><dd>$150</dd></div>
+                        </dl>
+                    </div>
+                </section>
+            ) : liveData === null ? <DashboardLoading /> : liveData.error ? (
                 <DashboardError onRetry={() => setLoadAttempt(attempt => attempt + 1)} />
             ) : (
                 <>
@@ -93,14 +109,14 @@ export default function Dashboard({ onLogTransaction } : DashboardProps) {
                             <div className="overview-layout">
                                 <div className="min-w-0">
                                     <h2 className="text-sm text-muted-foreground">{!hasIncome ? 'No income logged' : budget.remainingCents < 0 ? 'Shortfall' : 'Left to spend'}</h2>
-                                    <p className={`balance-amount ${hasIncome && budget.remainingCents < 0 ? "is-shortfall" : ""}`}>
+                                    <p data-tour={hasIncome ? 'income balance' : 'balance'} className={`balance-amount ${hasIncome && budget.remainingCents < 0 ? "is-shortfall" : ""}`}>
                                         {hasIncome ? money(Math.abs(budget.remainingCents)) : month.hasActivity ? money(month.spentCents) : '—'}
                                     </p>
                                     {!hasIncome && (
                                         <div className="income-prompt">
                                             {month.hasActivity && <p className="text-sm text-muted-foreground">spent this month</p>}
                                             <p className="income-explanation">
-                                                <button type="button" className="income-link" aria-haspopup="dialog"
+                                                <button type="button" data-tour="income" className="income-link" aria-haspopup="dialog"
                                                     onClick={() => onLogTransaction(format(isSameMonth(selectedMonth, new Date()) ? new Date() : selectedMonth, 'yyyy-MM-dd'), 'income')}
                                                 >Log income</button>{' '}to calculate your budget.
                                             </p>

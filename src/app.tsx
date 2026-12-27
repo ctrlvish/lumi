@@ -1,16 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AppHeader from './components/app-header'
 import TransactionDialog from './components/transaction-dialog'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation, useNavigate } from 'react-router'
 import Dashboard from './pages/dashboard'
 import Transactions from './pages/transactions'
 import Settings from './pages/settings-page'
 import PageTransition from './components/page-transition'
 import type { Transaction, TransactionType } from './types'
-import { useLocation } from 'react-router'
 import { AnimatePresence } from 'motion/react'
 import CloudAuthDialog from './components/cloud-auth-dialog'
-import HowToDialog from './components/how-to-dialog'
+import Onboarding from './components/onboarding'
+import { tourSteps } from './lib/tour-steps'
 
 const HOW_TO_SEEN_KEY = 'budgeting-tool-how-to-seen'
 
@@ -19,10 +19,38 @@ function App() {
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
     const [initialTransactionType, setInitialTransactionType] = useState<TransactionType | null>(null)
     const [initialTransactionDate, setInitialTransactionDate] = useState<string | null>(null)
-    const [isHowToDialogOpen, setIsHowToDialogOpen] = useState(
-        () => localStorage.getItem(HOW_TO_SEEN_KEY) !== 'true'
-    )
+    const [showExample, setShowExample] = useState(false)
     const location = useLocation()
+    const navigate = useNavigate()
+    const [step, setStep] = useState<number | null>(() =>
+        location.pathname === '/' && localStorage.getItem(HOW_TO_SEEN_KEY) !== 'true' ? 0 : null
+    )
+
+    function goToStep(index: number) {
+        if (index === 0 || index > 2) setShowExample(false)
+        setStep(index)
+        const path = tourSteps[index].path
+        if (path !== location.pathname) navigate(path, { replace: step !== null })
+    }
+
+    function finishTour() {
+        setStep(null)
+        setShowExample(false)
+        localStorage.setItem(HOW_TO_SEEN_KEY, 'true')
+    }
+
+    useEffect(() => {
+        if (step === null) return
+        window.addEventListener('popstate', finishTour)
+        return () => window.removeEventListener('popstate', finishTour)
+    }, [step])
+
+    function handleNavigation(event: React.MouseEvent) {
+        if (step === null || !(event.target instanceof Element)) return
+        if (event.target.closest('a[href], [data-tour="account"] button')) {
+            finishTour()
+        }
+    }
 
     function openTransactionDialog() {
         setSelectedTransaction(null)
@@ -45,16 +73,8 @@ function App() {
         setIsTransactionDialogOpen(true)
     }
 
-    function handleHowToOpenChange(open : boolean) {
-        setIsHowToDialogOpen(open)
-
-        if (!open) {
-            localStorage.setItem(HOW_TO_SEEN_KEY, 'true')
-        }
-    }
-
     return (
-        <div className="app-shell flex h-lvh flex-col overflow-hidden">
+        <div className="app-shell flex h-lvh flex-col overflow-hidden" onClickCapture={handleNavigation}>
             <AppHeader onLogTransaction={openTransactionDialog} />
             <div className="relative isolate min-h-0 flex-1 overflow-hidden">
                 <AnimatePresence mode="sync" initial={false}>
@@ -64,6 +84,7 @@ function App() {
                                 path="/"
                                 element={
                                     <Dashboard
+                                        showExample={showExample}
                                         onLogTransaction={openTransactionDialogForDate}
                                     />
                                 }
@@ -81,7 +102,7 @@ function App() {
                                 path="/settings"
                                 element={
                                     <Settings
-                                        onOpenHowTo={() => setIsHowToDialogOpen(true)}
+                                        onOpenHowTo={() => goToStep(0)}
                                     />
                                 }
                             />
@@ -92,15 +113,33 @@ function App() {
             <TransactionDialog
                 open={isTransactionDialogOpen}
                 onOpenChange={setIsTransactionDialogOpen}
+                onSaved={() => {
+                    if (step === 0 || step === 1) {
+                        setShowExample(false)
+                        goToStep(step + 1)
+                    }
+                }}
                 transaction={selectedTransaction}
                 initialType={initialTransactionType}
                 initialDate={initialTransactionDate}
             />
             <CloudAuthDialog />
-            <HowToDialog
-                open={isHowToDialogOpen}
-                onOpenChange={handleHowToOpenChange}
-            />
+            {step !== null && !isTransactionDialogOpen && (
+                <Onboarding
+                    key={step}
+                    step={step}
+                    onStep={goToStep}
+                    onFinish={finishTour}
+                    onExample={() => {
+                        setShowExample(true)
+                        goToStep(1)
+                    }}
+                    onIncome={() => {
+                        openTransactionDialog()
+                        setInitialTransactionType('income')
+                    }}
+                />
+            )}
         </div>
     )
 }

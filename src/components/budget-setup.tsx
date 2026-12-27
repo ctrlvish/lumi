@@ -110,7 +110,7 @@ export default function BudgetSetup() {
                 ) : <>
 
                 <div className="allocation-editor">
-                    <div className="allocation-values" aria-label="Budget percentages">
+                    <div data-tour="targets" className="allocation-values" aria-label="Budget percentages">
                         {([
                             ['Needs', needs, 'needs'],
                             ['Wants', wants, 'wants'],

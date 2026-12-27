@@ -1,0 +1,114 @@
+.onboarding {
+    position: fixed;
+    z-index: 45;
+    display: grid;
+    gap: 10px;
+    width: min(344px, calc(100vw - 24px));
+    padding: 14px 18px 18px;
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 8px 32px #0002;
+    outline: none;
+    visibility: hidden;
+}
+
+.onboarding[data-side] {
+    visibility: visible;
+    animation: tour-in 150ms ease-out;
+}
+
+.onboarding::before {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    left: var(--pointer);
+    background: var(--card);
+    border: solid var(--border);
+    border-width: 1px 0 0 1px;
+    transform: translateX(-50%) rotate(45deg);
+    top: -7px;
+}
+
+.onboarding[data-side="above"]::before {
+    top: auto;
+    bottom: -7px;
+    transform: translateX(-50%) rotate(225deg);
+}
+
+.onboarding h2 {
+    font: 500 19px/1.25 var(--font-heading);
+    letter-spacing: -.4px;
+}
+
+.onboarding > p {
+    font-size: 14px;
+    color: var(--muted-foreground);
+    line-height: 1.55;
+}
+
+.onboarding button {
+    min-height: 40px;
+}
+
+@keyframes tour-in {
+    from { opacity: 0; translate: 0 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .onboarding[data-side] { animation: none; }
+}
+
+@media (max-width: 375px) {
+    .onboarding {
+        padding: 10px 14px 14px;
+        gap: 8px;
+    }
+
+    .tour-actions {
+        gap: 2px;
+    }
+
+    .tour-actions button {
+        padding-inline: 8px;
+        font-size: 13px;
+    }
+}
+
+@media (max-height: 670px) and (max-width: 640px) {
+    .dashboard-page:has(.tour-example) {
+        padding-top: 12px;
+        gap: 12px;
+    }
+
+    .tour-example.dashboard-overview {
+        padding-top: 0;
+    }
+
+    .tour-example .overview-layout {
+        gap: 6px;
+    }
+
+    .tour-example .balance-amount {
+        margin: 2px 0;
+    }
+
+    .tour-example .overview-totals > div {
+        padding-block: 3px;
+    }
+
+    .onboarding {
+        gap: 6px;
+        padding-block: 6px 12px;
+    }
+
+    .onboarding > p {
+        line-height: 1.4;
+    }
+
+    .onboarding button {
+        min-height: 36px;
+    }
+}

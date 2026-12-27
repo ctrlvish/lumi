@@ -1,3 +1,4 @@
+import { useFirstTip } from '@/lib/use-first-tip'
 import { useState } from "react"
 import { db } from '../lib/db'
 import type { Category } from "../types"
@@ -51,6 +52,7 @@ const categoryChipStyles = buttonVariants({
 const emptyCategories : Category[] = []
 
 export default function Categories(){
+    const tip = useFirstTip('categories')
 
     const [error, setError] = useState('')
     const [name, setName] = useState('')
@@ -134,6 +136,7 @@ export default function Categories(){
     }
 
     async function openEditCategory(category: Category) {
+        tip.showTip()
         setSelectedCategory(category)
         setEditName(category.name)
         setEditError('')
@@ -233,7 +236,7 @@ export default function Categories(){
         <Card className="w-full min-w-0">
         <CardHeader className="shrink-0">
             <CardTitle>Categories</CardTitle>
-            <CardDescription>Manage categories for income and spending</CardDescription>
+            <CardDescription>{tip.visible ? 'Choose a group to decide where spending counts in your budget.' : 'Manage categories for income and spending'}</CardDescription>
         </CardHeader>
         <CardContent className="min-h-0 min-w-0 lg:overflow-y-auto lg:overscroll-contain">
             <form
@@ -245,6 +248,7 @@ export default function Categories(){
                     <Input
                         className="h-10 sm:h-8"
                         id="categoryName"
+                        onFocus={tip.showTip}
                         value={name}
                         onChange={e => setName(e.target.value)}
                         placeholder="e.g. Groceries"

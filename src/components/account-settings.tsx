@@ -115,7 +115,7 @@ export default function AccountSettings() {
                 <CardDescription aria-live="polite">
                     {syncDescription}
                 </CardDescription>
-                <CardAction>
+                <CardAction data-tour="account">
                     {isLoggedIn ? (
                         <Button
                             type="button"

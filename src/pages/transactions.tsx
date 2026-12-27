@@ -301,6 +301,7 @@ export default function Transactions({ onLogTransaction, onEditTransaction } : T
                             setRequestedPage(1)
                         }}
                         placeholder='Search description or amount…'
+                        data-tour="search"
                         aria-label="Search transactions"
                     />
                 </InputGroup>

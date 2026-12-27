@@ -1,3 +1,4 @@
+import { useFirstTip } from '@/lib/use-first-tip'
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -18,9 +19,11 @@ const money = (cents : number) => new Intl.NumberFormat('en-AU', {
 }).format(cents / 100)
 
 export default function MonthlyComparison({ data, year, onYearChange } : MonthlyComparisonProps) {
+    const tip = useFirstTip('recap')
     const [collapsedBuckets, setCollapsedBuckets] = useState<Set<string>>(() => new Set(dashboardGroups.map(group => group.id)))
 
     function toggleBucket(id : string) {
+        tip.showTip()
         setCollapsedBuckets(previous => {
             const next = new Set(previous)
             if (next.has(id)) next.delete(id)
@@ -73,6 +76,11 @@ export default function MonthlyComparison({ data, year, onYearChange } : Monthly
                     />
                 </div>
             </div>
+            {tip.visible && (
+                <p className="mb-3 text-sm text-muted-foreground">
+                    Compare each category across months. Select the group again to collapse it.
+                </p>
+            )}
             <Card className="min-w-0 py-0">
                 <CardContent ref={contentRef} className="min-h-60 min-w-0 px-0">
                     {!hasActivity ? (
