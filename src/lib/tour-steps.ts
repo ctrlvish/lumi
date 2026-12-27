@@ -1,3 +1,20 @@
+function mobileInstallSteps() {
+    if (typeof window === 'undefined' || window.matchMedia('(display-mode: standalone)').matches) return []
+    if ('standalone' in navigator && navigator.standalone === true) return []
+
+    const { userAgent, maxTouchPoints } = navigator
+    const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)
+    const isAndroid = /Android/i.test(userAgent)
+    if (!isIOS && !isAndroid) return []
+
+    return [{
+        path: '/settings', target: 'install', title: 'Add Lumi to your Home Screen',
+        text: isIOS
+            ? 'In Safari, tap Share → Add to Home Screen. Turn on Open as Web App, then tap Add.'
+            : 'In Chrome, tap ⋮ → Install and create shortcut → Install.'
+    }]
+}
+
 export const tourSteps = [
     {
         path: '/', target: 'add', title: 'Start with income',
@@ -19,6 +36,7 @@ export const tourSteps = [
         path: '/settings', target: 'targets', title: 'Set your split',
         text: 'Choose how much of your income goes to needs, wants and savings.'
     },
+    ...mobileInstallSteps(),
     {
         path: '/settings', target: 'account', title: 'Sync across devices',
         text: 'Sign in to keep your budget in sync. You can still use Lumi offline.'
