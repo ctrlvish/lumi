@@ -69,8 +69,8 @@ export default function Dashboard({ onLogTransaction } : DashboardProps) {
     return (
         <main className="app-page dashboard-page">
             <header className="page-heading flex flex-wrap items-center justify-between gap-5">
-                <h1>Dashboard</h1>
-                <div className="dashboard-period flex flex-wrap items-center gap-2 text-sm">
+                <h1 data-tour={liveData?.error ? "balance" : undefined}>Dashboard</h1>
+                <div data-tour="month" className="dashboard-period flex flex-wrap items-center gap-2 text-sm">
                     <span>{format(selectedMonth, 'MMMM yyyy')}</span>
                     <PeriodNavigation
                         disableNext={selectedMonth >= startOfMonth(new Date())}
@@ -93,7 +93,7 @@ export default function Dashboard({ onLogTransaction } : DashboardProps) {
                             <div className="overview-layout">
                                 <div className="min-w-0">
                                     <h2 className="text-sm text-muted-foreground">{!hasIncome ? 'No income logged' : budget.remainingCents < 0 ? 'Shortfall' : 'Left to spend'}</h2>
-                                    <p className={`balance-amount ${hasIncome && budget.remainingCents < 0 ? "is-shortfall" : ""}`}>
+                                    <p data-tour="balance" className={`balance-amount w-fit ${hasIncome && budget.remainingCents < 0 ? "is-shortfall" : ""}`}>
                                         {hasIncome ? money(Math.abs(budget.remainingCents)) : month.hasActivity ? money(month.spentCents) : '—'}
                                     </p>
                                     {!hasIncome && (

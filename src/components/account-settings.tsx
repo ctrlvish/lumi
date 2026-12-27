@@ -108,7 +108,8 @@ export default function AccountSettings() {
                     {isLoggedIn && (
                         <p className="break-all font-medium">{user?.email ?? user?.userId}</p>
                     )}
-                    <p aria-live="polite" className={isLoggedIn ? 'text-muted-foreground' : 'font-medium'}>
+                    <p data-tour={isLoggedIn ? 'account' : undefined}
+                        aria-live="polite" className={isLoggedIn ? 'text-muted-foreground' : 'font-medium'}>
                         {syncDescription}
                     </p>
                     {!isLoggedIn && (
@@ -127,7 +128,7 @@ export default function AccountSettings() {
                         </Button>
                     </div>
                 ) : (
-                    <Button className="w-full px-4 sm:w-auto" onClick={handleLogin} disabled={isLoggingIn}>
+                    <Button data-tour="account" className="w-full px-4 sm:w-auto" onClick={handleLogin} disabled={isLoggingIn}>
                         {isLoggingIn ? 'Signing in…' : 'Sign in to sync'}
                     </Button>
                 )}
