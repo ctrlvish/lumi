@@ -163,8 +163,8 @@ export default function AccountSettings() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Log out?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Synced data will be removed from this device. It will remain
-                            in your account and return when you sign in again.
+                            Logging out clears this device’s budget.
+                            Synced data and cloud backups return when you sign in again.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
