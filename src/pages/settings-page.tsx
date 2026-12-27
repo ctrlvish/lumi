@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router'
 import BackupSettings from '../components/backup-settings'
 import { BudgetSetup, TransactionTemplates, Categories, AccountSettings } from '../components'
 import { ArrowDown, Info } from 'lucide-react'
@@ -5,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import './settings.css'
 
 interface SettingsProps {
-    onOpenHowTo : () => void
+    onOpenHowTo? : () => void
+    onCategoriesViewed : () => void
 }
 
 const sections = [
@@ -16,14 +19,36 @@ const sections = [
     { id: 'account', label: 'Account' }
 ]
 
-export default function Settings({ onOpenHowTo } : SettingsProps) {
+export default function Settings({ onOpenHowTo, onCategoriesViewed } : SettingsProps) {
+    const { hash, key } = useLocation()
+    const categories = useRef<HTMLElement>(null)
+
+    useEffect(() => {
+        if (hash === '#categories' || hash === '#account') {
+            document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' })
+        }
+    }, [hash, key])
+
+    useEffect(() => {
+        const section = categories.current
+        if (!section) return
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.intersectionRatio >= 0.2) {
+                onCategoriesViewed()
+                observer.disconnect()
+            }
+        }, { threshold: 0.2 })
+        observer.observe(section)
+        return () => observer.disconnect()
+    }, [onCategoriesViewed])
+
     return (
         <main className="settings-page">
             <header className="settings-heading">
                 <h1>Settings</h1>
-                <Button type="button" variant="plain" onClick={onOpenHowTo}>
+                {onOpenHowTo && <Button type="button" variant="plain" onClick={onOpenHowTo}>
                     <Info className="size-4" /> How to use
-                </Button>
+                </Button>}
             </header>
 
             <nav className="settings-index" aria-label="Settings sections">
@@ -42,7 +67,7 @@ export default function Settings({ onOpenHowTo } : SettingsProps) {
                 <BudgetSetup />
             </section>
 
-            <section id="categories" className="settings-section" aria-labelledby="categories-section-title">
+            <section ref={categories} id="categories" className="settings-section" aria-labelledby="categories-section-title">
                 <div className="settings-section-intro">
                     <h2 id="categories-section-title">Keep things sorted</h2>
                     <p>Use categories that make sense to you. Select a category to rename or delete it.</p>

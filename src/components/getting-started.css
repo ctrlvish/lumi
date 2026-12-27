@@ -1,0 +1,148 @@
+.getting-started, .getting-started-toggle {
+    position: fixed;
+    z-index: 42;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 30px #0002;
+}
+
+.getting-started {
+    width: min(340px, calc(100vw - 32px));
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    padding: 14px 16px;
+    border-radius: 20px;
+    animation: guide-enter 180ms ease-out;
+}
+
+.guide-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 0 10px 4px;
+    border-bottom: 1px solid var(--border);
+}
+
+.guide-heading h2 {
+    font: 500 18px/1.25 var(--font-heading);
+    letter-spacing: -.45px;
+}
+
+.guide-heading button {
+    margin-right: -5px;
+    width: 34px;
+    height: 34px;
+}
+
+.guide-count {
+    margin-left: auto;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.getting-started ol {
+    padding-top: 6px;
+}
+
+.getting-started li {
+    border-radius: 10px;
+}
+
+.getting-started li:has([aria-current="step"]) {
+    background: var(--muted);
+}
+
+.guide-task {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 11px;
+    padding: 11px 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms ease-out;
+}
+
+.guide-task:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+
+.guide-task:disabled {
+    color: var(--muted-foreground);
+    cursor: default;
+}
+
+.guide-task[aria-current="step"] {
+    font-weight: 500;
+}
+
+.guide-arrow, .guide-circle {
+    color: var(--muted-foreground);
+    flex-shrink: 0;
+}
+
+.guide-arrow {
+    margin-left: auto;
+}
+
+.guide-check {
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #db6845;
+    color: white;
+}
+
+.getting-started li p {
+    margin: -4px 12px 0 38px;
+    padding-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+}
+
+.getting-started-toggle {
+    height: 44px;
+    padding-inline: 14px;
+    gap: 9px;
+}
+
+.guide-progress {
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+    .guide-task:not(:disabled):hover { background: var(--accent); }
+}
+
+@media (max-width: 639px) {
+    .getting-started, .getting-started-toggle {
+        right: max(16px, env(safe-area-inset-right));
+        bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+
+    .getting-started {
+        max-height: calc(100dvh - 174px);
+        padding: 12px;
+    }
+}
+
+@keyframes guide-enter {
+    from { opacity: 0; translate: 0 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .getting-started { animation: none; }
+    .guide-task { transition: none; }
+}

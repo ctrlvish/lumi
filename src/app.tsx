@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import AppHeader from './components/app-header'
 import TransactionDialog from './components/transaction-dialog'
 import { Route, Routes } from 'react-router'
@@ -7,21 +7,21 @@ import Transactions from './pages/transactions'
 import Settings from './pages/settings-page'
 import PageTransition from './components/page-transition'
 import type { Transaction, TransactionType } from './types'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { AnimatePresence } from 'motion/react'
 import CloudAuthDialog from './components/cloud-auth-dialog'
-import HowToDialog from './components/how-to-dialog'
-
-const HOW_TO_SEEN_KEY = 'budgeting-tool-how-to-seen'
+import GettingStarted from './components/getting-started'
+import { useGettingStarted, type Task } from './lib/use-getting-started'
 
 function App() {
     const [isTransactionDialogOpen, setIsTransactionDialogOpen] = useState(false)
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
     const [initialTransactionType, setInitialTransactionType] = useState<TransactionType | null>(null)
     const [initialTransactionDate, setInitialTransactionDate] = useState<string | null>(null)
-    const [isHowToDialogOpen, setIsHowToDialogOpen] = useState(
-        () => localStorage.getItem(HOW_TO_SEEN_KEY) !== 'true'
-    )
+    const progress = useGettingStarted()
+    const navigate = useNavigate()
+    const { complete } = progress
+    const onCategoriesViewed = useCallback(() => complete('categories'), [complete])
     const location = useLocation()
 
     function openTransactionDialog() {
@@ -39,17 +39,25 @@ function App() {
     }
 
     function openEditTransaction(transaction : Transaction) {
+        progress.complete('review')
         setSelectedTransaction(transaction)
         setInitialTransactionDate(null)
         setInitialTransactionType(null)
         setIsTransactionDialogOpen(true)
     }
 
-    function handleHowToOpenChange(open : boolean) {
-        setIsHowToDialogOpen(open)
+    function openTask(task: Task) {
+        if (task === 'income' || task === 'expense') {
+            openTransactionDialog()
+            setInitialTransactionType(task)
+            return
+        }
 
-        if (!open) {
-            localStorage.setItem(HOW_TO_SEEN_KEY, 'true')
+        progress.setMinimised(true)
+        if (task === 'review') {
+            navigate('/transactions')
+        } else {
+            navigate('/settings#' + task)
         }
     }
 
@@ -81,7 +89,8 @@ function App() {
                                 path="/settings"
                                 element={
                                     <Settings
-                                        onOpenHowTo={() => setIsHowToDialogOpen(true)}
+                                        onOpenHowTo={progress.done ? undefined : () => progress.setMinimised(false)}
+                                        onCategoriesViewed={onCategoriesViewed}
                                     />
                                 }
                             />
@@ -97,10 +106,7 @@ function App() {
                 initialDate={initialTransactionDate}
             />
             <CloudAuthDialog />
-            <HowToDialog
-                open={isHowToDialogOpen}
-                onOpenChange={handleHowToOpenChange}
-            />
+            {!isTransactionDialogOpen && <GettingStarted progress={progress} onTask={openTask} />}
         </div>
     )
 }
