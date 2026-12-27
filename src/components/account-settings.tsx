@@ -2,6 +2,7 @@ import { useObservable } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { isUserCancellation, useSignIn } from '@/lib/use-sign-in'
 import { db } from '@/lib/db'
+import { pullCloudChanges } from '@/lib/cloud-sync'
 import {
     Card,
     CardContent
@@ -61,9 +62,6 @@ export default function AccountSettings() {
     const { isLoggingIn, handleLogin } = useSignIn()
     const [isSyncing, setIsSyncing] = useState(false)
     const isLoggedIn = Boolean(user?.isLoggedIn)
-    const isSyncInProgress = isSyncing
-        || syncState?.phase === 'pushing'
-        || syncState?.phase === 'pulling'
     const licenseStatus = syncState?.license ?? user?.license?.status
     const syncDescription = getSyncDescription(
         isLoggedIn,
@@ -91,8 +89,7 @@ export default function AccountSettings() {
         setIsSyncing(true)
 
         try {
-            await db.cloud.login()
-            await db.cloud.sync({ wait: true, purpose: 'pull' })
+            await pullCloudChanges()
             toast.success('Budget is up to date')
         } catch (error) {
             if (isUserCancellation(error)) return
@@ -122,8 +119,8 @@ export default function AccountSettings() {
                 </div>
                 {isLoggedIn ? (
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="secondary" className="px-4" disabled={isSyncInProgress} onClick={handleSync}>
-                            {isSyncInProgress ? 'Syncing…' : 'Sync now'}
+                        <Button variant="secondary" className="px-4" disabled={isSyncing} onClick={handleSync}>
+                            {isSyncing ? 'Syncing…' : 'Sync now'}
                         </Button>
                         <Button className="px-4" onClick={() => setIsLogoutOpen(true)}>
                             Log out

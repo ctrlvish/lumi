@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie'
 import { currentAccount, exportBudget, readBudget, restore, tables, type Snapshot } from './backups'
 import { db, type Backup } from './db'
+import { pullCloudChanges } from './cloud-sync'
 
 export async function cloudHistory(account: string) {
     const copies = await db.backups.where('account').equals(account).toArray()
@@ -68,11 +69,28 @@ export async function restoreCloudBackup(snapshot: Snapshot, account: string) {
 
 export function watchCloudBackups(onError: () => void) {
     let timer: ReturnType<typeof setTimeout>
+    let setupAccount: string | undefined
+
     function schedule() {
         clearTimeout(timer)
-        if (db.cloud.currentUser.value.isLoggedIn && db.cloud.syncState.value.phase === 'in-sync') {
-            timer = setTimeout(() => saveCloudBackup().catch(onError), 1000)
+        const user = db.cloud.currentUser.value
+        const sync = db.cloud.syncState.value
+        const persisted = db.cloud.persistedSyncState.value
+        if (!user.isLoggedIn || !user.userId) {
+            setupAccount = undefined
+            return
         }
+        if (sync.phase !== 'in-sync' || sync.status === 'offline' || !persisted?.realms.includes(user.userId)) return
+
+        if (!persisted.syncedTables.includes('backups')) {
+            // An empty new table has nothing to push. Request its initial pull once per account.
+            if (setupAccount !== user.userId) {
+                setupAccount = user.userId
+                void pullCloudChanges().catch(onError)
+            }
+            return
+        }
+        timer = setTimeout(() => saveCloudBackup().catch(onError), 1000)
     }
     const budget = liveQuery(exportBudget).subscribe({ next: schedule, error: onError })
     const sync = db.cloud.syncState.subscribe(schedule)

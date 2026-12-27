@@ -35,13 +35,17 @@ export default function BackupSettings() {
 
 function useVersions(account: string, signedIn: boolean) {
     const sync = useObservable(db.cloud.syncState)
+    const persisted = useObservable(db.cloud.persistedSyncState)
     const cloud = useLiveQuery(() => signedIn ? cloudHistory(account) : [], [account, signedIn], [])
     const queued = useLiveQuery(() => signedIn && hasPendingBackups(), [signedIn])
     const data = useLiveQuery(() => signedIn ? exportBudget() : '', [signedIn])
     const offline = sync?.phase === 'offline' || sync?.status === 'offline'
     const pending = sync?.phase !== 'in-sync' || queued !== false || cloud[0]?.data !== data
+    const needsSetup = sync?.phase === 'in-sync' && persisted?.realms.includes(account)
+        && !persisted.syncedTables.includes('backups')
     const status = offline ? 'Offline. Backups resume when you reconnect.'
         : sync?.phase === 'error' ? 'Cloud sync failed. Check Account.'
+        : needsSetup ? 'Backup setup pending. Try Sync now in Account.'
         : pending ? 'Waiting to back up changes…' : ''
     return { copies: cloud, status }
 }
