@@ -9,11 +9,11 @@ interface SettingsProps {
 }
 
 const sections = [
+    { id: 'account', label: 'Account' },
     { id: 'budget', label: 'Budget' },
     { id: 'categories', label: 'Categories' },
     { id: 'templates', label: 'Shortcuts' },
-    { id: 'backups', label: 'Backups' },
-    { id: 'account', label: 'Account' }
+    { id: 'backups', label: 'Backups' }
 ]
 
 export default function Settings({ onOpenHowTo } : SettingsProps) {
@@ -33,6 +33,13 @@ export default function Settings({ onOpenHowTo } : SettingsProps) {
                     </a>
                 ))}
             </nav>
+
+            <section id="account" className="settings-section" aria-labelledby="account-section-title">
+                <div className="settings-section-intro">
+                    <h2 id="account-section-title">Account</h2>
+                </div>
+                <AccountSettings />
+            </section>
 
             <section id="budget" className="settings-section" aria-labelledby="budget-section-title">
                 <div className="settings-section-intro">
@@ -61,18 +68,10 @@ export default function Settings({ onOpenHowTo } : SettingsProps) {
             <section id="backups" className="settings-section" aria-labelledby="backup-section-title">
                 <div className="settings-section-intro">
                     <h2 id="backup-section-title">Backups</h2>
-                    <p>Save a copy of your budget or open a backup file.</p>
                 </div>
                 <BackupSettings />
             </section>
 
-            <section id="account" className="settings-section" aria-labelledby="account-section-title">
-                <div className="settings-section-intro">
-                    <h2 id="account-section-title">Your devices</h2>
-                    <p>Keep your budget on this device, or sign in to sync it across devices.</p>
-                </div>
-                <AccountSettings />
-            </section>
         </main>
     )
 }

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { watchCloudBackups } from './lib/cloud-backups'
+import { toast } from 'sonner'
 import AppHeader from './components/app-header'
 import TransactionDialog from './components/transaction-dialog'
 import { Route, Routes, useLocation, useNavigate } from 'react-router'
@@ -15,6 +17,7 @@ import { tourSteps } from './lib/tour-steps'
 const HOW_TO_SEEN_KEY = 'budgeting-tool-how-to-seen'
 
 function App() {
+    useEffect(() => watchCloudBackups(() => toast.error('Could not save cloud backup')), [])
     const [isTransactionDialogOpen, setIsTransactionDialogOpen] = useState(false)
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
     const [initialTransactionType, setInitialTransactionType] = useState<TransactionType | null>(null)
