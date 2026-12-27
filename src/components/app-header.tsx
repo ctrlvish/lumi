@@ -85,6 +85,7 @@ export default function AppHeader({ onLogTransaction } : AppHeaderProps) {
                             size="icon-sm"
                             className="hidden size-8 sm:flex"
                             onClick={onLogTransaction}
+                            data-tour="add"
                             aria-label="Log transaction"
                         >
                             <Plus className="size-5" />
@@ -121,6 +122,7 @@ export default function AppHeader({ onLogTransaction } : AppHeaderProps) {
                         variant="plain"
                         className="relative z-10 size-10 self-center justify-self-center"
                         onClick={onLogTransaction}
+                        data-tour="add"
                         aria-label="Log transaction"
                     >
                         <Plus className="size-6" />

@@ -2,13 +2,10 @@ import { useObservable } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { isUserCancellation, useSignIn } from '@/lib/use-sign-in'
 import { db } from '@/lib/db'
+import { pullCloudChanges } from '@/lib/cloud-sync'
 import {
     Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-    CardAction
+    CardContent
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -65,9 +62,6 @@ export default function AccountSettings() {
     const { isLoggingIn, handleLogin } = useSignIn()
     const [isSyncing, setIsSyncing] = useState(false)
     const isLoggedIn = Boolean(user?.isLoggedIn)
-    const isSyncInProgress = isSyncing
-        || syncState?.phase === 'pushing'
-        || syncState?.phase === 'pulling'
     const licenseStatus = syncState?.license ?? user?.license?.status
     const syncDescription = getSyncDescription(
         isLoggedIn,
@@ -95,8 +89,7 @@ export default function AccountSettings() {
         setIsSyncing(true)
 
         try {
-            await db.cloud.login()
-            await db.cloud.sync({ wait: true, purpose: 'pull' })
+            await pullCloudChanges()
             toast.success('Budget is up to date')
         } catch (error) {
             if (isUserCancellation(error)) return
@@ -110,51 +103,36 @@ export default function AccountSettings() {
 
     return (
         <Card>
-            <CardHeader>
-                <CardTitle>Account</CardTitle>
-                <CardDescription aria-live="polite">
-                    {syncDescription}
-                </CardDescription>
-                <CardAction>
-                    {isLoggedIn ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-10 px-4 sm:h-8"
-                            onClick={() => setIsLogoutOpen(true)}
-                        >
+            <CardContent className="flex flex-wrap items-center justify-between gap-4">
+                <div className="grid min-w-0 gap-1.5">
+                    {isLoggedIn && (
+                        <p className="break-all font-medium">{user?.email ?? user?.userId}</p>
+                    )}
+                    <p data-tour={isLoggedIn ? 'account' : undefined}
+                        aria-live="polite" className={isLoggedIn ? 'text-muted-foreground' : 'font-medium'}>
+                        {syncDescription}
+                    </p>
+                    {!isLoggedIn && (
+                        <p className="text-muted-foreground">
+                            Clearing this site’s data will delete your local budget.
+                        </p>
+                    )}
+                </div>
+                {isLoggedIn ? (
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" className="px-4" disabled={isSyncing} onClick={handleSync}>
+                            {isSyncing ? 'Syncing…' : 'Sync now'}
+                        </Button>
+                        <Button className="px-4" onClick={() => setIsLogoutOpen(true)}>
                             Log out
                         </Button>
-                    ) : (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-10 px-4 sm:h-8"
-                            onClick={handleLogin}
-                            disabled={isLoggingIn}
-                        >
-                            Sign in to sync
-                        </Button>
-                    )}
-                </CardAction>
-            </CardHeader>
-
-            {isLoggedIn && (
-                <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="min-w-0 truncate text-sm text-muted-foreground">
-                        {user?.email ?? user?.userId}
-                    </p>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        className="h-10 px-4 sm:h-8"
-                        disabled={isSyncInProgress}
-                        onClick={handleSync}
-                    >
-                        {isSyncInProgress ? 'Syncing…' : 'Sync now'}
+                    </div>
+                ) : (
+                    <Button data-tour="account" className="w-full px-4 sm:w-auto" onClick={handleLogin} disabled={isLoggingIn}>
+                        {isLoggingIn ? 'Signing in…' : 'Sign in to sync'}
                     </Button>
-                </CardContent>
-            )}
+                )}
+            </CardContent>
             <AlertDialog
                 open={isLogoutOpen}
                 onOpenChange={setIsLogoutOpen}
@@ -163,8 +141,8 @@ export default function AccountSettings() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Log out?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Synced data will be removed from this device. It will remain
-                            in your account and return when you sign in again.
+                            Logging out clears this device’s budget. Synced data and cloud backups
+                            return when you sign in again.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 

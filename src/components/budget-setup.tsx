@@ -142,7 +142,7 @@ export default function BudgetSetup() {
                             }}
                             onKeyDownCapture={() => { touchGesture.current = null }}
                         >
-                            <Slider.Track className="allocation-track">
+                            <Slider.Track data-tour="targets" className="allocation-track">
                                 <span className="allocation-segment allocation-needs" style={{ width: `${boundaries[0]}%` }} />
                                 <span className="allocation-segment allocation-wants" style={{ width: `${boundaries[1] - boundaries[0]}%` }} />
                                 <span className="allocation-segment allocation-savings" style={{ width: `${100 - boundaries[1]}%` }} />

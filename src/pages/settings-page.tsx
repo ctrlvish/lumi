@@ -7,16 +7,16 @@ import { Button } from '@/components/ui/button'
 import './settings.css'
 
 interface SettingsProps {
-    onOpenHowTo? : () => void
+    onOpenHowTo : () => void
     onCategoriesViewed : () => void
 }
 
 const sections = [
+    { id: 'account', label: 'Account' },
     { id: 'budget', label: 'Budget' },
     { id: 'categories', label: 'Categories' },
     { id: 'templates', label: 'Shortcuts' },
-    { id: 'backups', label: 'Backups' },
-    { id: 'account', label: 'Account' }
+    { id: 'backups', label: 'Backups' }
 ]
 
 export default function Settings({ onOpenHowTo, onCategoriesViewed } : SettingsProps) {
@@ -46,9 +46,9 @@ export default function Settings({ onOpenHowTo, onCategoriesViewed } : SettingsP
         <main className="settings-page">
             <header className="settings-heading">
                 <h1>Settings</h1>
-                {onOpenHowTo && <Button type="button" variant="plain" onClick={onOpenHowTo}>
+                <Button type="button" variant="plain" onClick={onOpenHowTo}>
                     <Info className="size-4" /> How to use
-                </Button>}
+                </Button>
             </header>
 
             <nav className="settings-index" aria-label="Settings sections">
@@ -58,6 +58,13 @@ export default function Settings({ onOpenHowTo, onCategoriesViewed } : SettingsP
                     </a>
                 ))}
             </nav>
+
+            <section id="account" className="settings-section" aria-labelledby="account-section-title">
+                <div className="settings-section-intro">
+                    <h2 id="account-section-title">Account</h2>
+                </div>
+                <AccountSettings />
+            </section>
 
             <section id="budget" className="settings-section" aria-labelledby="budget-section-title">
                 <div className="settings-section-intro">
@@ -86,18 +93,10 @@ export default function Settings({ onOpenHowTo, onCategoriesViewed } : SettingsP
             <section id="backups" className="settings-section" aria-labelledby="backup-section-title">
                 <div className="settings-section-intro">
                     <h2 id="backup-section-title">Backups</h2>
-                    <p>Save a copy of your budget or open a backup file.</p>
                 </div>
                 <BackupSettings />
             </section>
 
-            <section id="account" className="settings-section" aria-labelledby="account-section-title">
-                <div className="settings-section-intro">
-                    <h2 id="account-section-title">Your devices</h2>
-                    <p>Keep your budget on this device, or sign in to sync it across devices.</p>
-                </div>
-                <AccountSettings />
-            </section>
         </main>
     )
 }
