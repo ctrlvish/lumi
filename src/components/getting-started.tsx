@@ -50,6 +50,11 @@ export default function GettingStarted({ progress, onTask }: GettingStartedProps
                                 {!checked && <ArrowUpRight className="guide-arrow" size={16} />}
                             </button>
                             {current && <p>{task.detail}</p>}
+                            {current && task.id === 'account' && (
+                                <Button variant="plain" className="ml-6 mb-2" onClick={() => progress.complete('account')}>
+                                    Skip for now
+                                </Button>
+                            )}
                         </li>
                     )
                 })}
