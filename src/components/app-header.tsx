@@ -48,6 +48,7 @@ export default function AppHeader({ onLogTransaction } : AppHeaderProps) {
                 <div className="mx-auto grid h-14 w-full max-w-[1180px] grid-cols-[minmax(0,1fr)_auto] items-center px-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                     <div className="flex h-full items-center">
                         <NavLink
+                            data-tour="install"
                             to='/'
                             className="relative inline-flex items-center gap-0.5 select-none font-heading text-sm font-medium text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-base"
                         >
