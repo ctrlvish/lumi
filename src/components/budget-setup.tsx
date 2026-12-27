@@ -97,7 +97,7 @@ export default function BudgetSetup() {
     return (
         <Card className="w-full min-w-0">
             <CardHeader>
-                <CardTitle>Budget targets</CardTitle>
+                <CardTitle data-tour="targets">Budget targets</CardTitle>
                 <CardDescription>One income, three buckets.</CardDescription>
             </CardHeader>
             <CardContent className="budget-settings-content">
@@ -110,7 +110,7 @@ export default function BudgetSetup() {
                 ) : <>
 
                 <div className="allocation-editor">
-                    <div data-tour="targets" className="allocation-values" aria-label="Budget percentages">
+                    <div className="allocation-values" aria-label="Budget percentages">
                         {([
                             ['Needs', needs, 'needs'],
                             ['Wants', wants, 'wants'],

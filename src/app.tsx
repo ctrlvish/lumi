@@ -19,7 +19,6 @@ function App() {
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
     const [initialTransactionType, setInitialTransactionType] = useState<TransactionType | null>(null)
     const [initialTransactionDate, setInitialTransactionDate] = useState<string | null>(null)
-    const [showExample, setShowExample] = useState(false)
     const location = useLocation()
     const navigate = useNavigate()
     const [step, setStep] = useState<number | null>(() =>
@@ -27,7 +26,6 @@ function App() {
     )
 
     function goToStep(index: number) {
-        if (index === 0 || index > 2) setShowExample(false)
         setStep(index)
         const path = tourSteps[index].path
         if (path !== location.pathname) navigate(path, { replace: step !== null })
@@ -35,7 +33,6 @@ function App() {
 
     function finishTour() {
         setStep(null)
-        setShowExample(false)
         localStorage.setItem(HOW_TO_SEEN_KEY, 'true')
     }
 
@@ -84,7 +81,6 @@ function App() {
                                 path="/"
                                 element={
                                     <Dashboard
-                                        showExample={showExample}
                                         onLogTransaction={openTransactionDialogForDate}
                                     />
                                 }
@@ -113,31 +109,17 @@ function App() {
             <TransactionDialog
                 open={isTransactionDialogOpen}
                 onOpenChange={setIsTransactionDialogOpen}
-                onSaved={() => {
-                    if (step === 0 || step === 1) {
-                        setShowExample(false)
-                        goToStep(step + 1)
-                    }
-                }}
                 transaction={selectedTransaction}
                 initialType={initialTransactionType}
                 initialDate={initialTransactionDate}
             />
             <CloudAuthDialog />
-            {step !== null && !isTransactionDialogOpen && (
+            {step !== null && !isTransactionDialogOpen && location.pathname === tourSteps[step].path && (
                 <Onboarding
                     key={step}
                     step={step}
                     onStep={goToStep}
                     onFinish={finishTour}
-                    onExample={() => {
-                        setShowExample(true)
-                        goToStep(1)
-                    }}
-                    onIncome={() => {
-                        openTransactionDialog()
-                        setInitialTransactionType('income')
-                    }}
                 />
             )}
         </div>

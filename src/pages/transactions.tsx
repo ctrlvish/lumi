@@ -292,7 +292,7 @@ export default function Transactions({ onLogTransaction, onEditTransaction } : T
         </header>
         <Card className="transaction-ledger min-w-0 min-h-96 lg:min-h-144">
             <CardHeader className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex sm:flex-row sm:gap-3">
-                <InputGroup className="col-span-3 h-10 sm:h-8 sm:flex-1">
+                <InputGroup data-tour="search" className="col-span-3 h-10 sm:h-8 sm:flex-1">
                     <InputGroupAddon><SearchIcon /></InputGroupAddon>
                     <InputGroupInput
                         value={search}
@@ -301,7 +301,6 @@ export default function Transactions({ onLogTransaction, onEditTransaction } : T
                             setRequestedPage(1)
                         }}
                         placeholder='Search description or amount…'
-                        data-tour="search"
                         aria-label="Search transactions"
                     />
                 </InputGroup>

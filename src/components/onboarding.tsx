@@ -1,115 +1,98 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useState } from 'react'
+import { Popover } from '@base-ui/react/popover'
 import { useObservable } from 'dexie-react-hooks'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import { db } from '@/lib/db'
-import { useSignIn } from '@/lib/use-sign-in'
-import { Button } from './ui/button'
 import { tourSteps } from '@/lib/tour-steps'
+import { Button } from './ui/button'
 import './onboarding.css'
 
 interface OnboardingProps {
     step: number
     onStep: (step: number) => void
     onFinish: () => void
-    onIncome: () => void
-    onExample: () => void
 }
 
 function useAnchor(target: string) {
-    const ref = useRef<HTMLElement>(null)
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+
     useLayoutEffect(() => {
-        const card = ref.current!
-        let anchor: HTMLElement | undefined
-        let frame = 0
-        const resize = new ResizeObserver(place)
-        resize.observe(card)
-
-        function place() {
-            const next = Array.from(document.querySelectorAll<HTMLElement>('[data-tour~="' + target + '"]'))
-                .find(element => element.getClientRects().length > 0)
-            if (!next) return
-            if (next !== anchor) {
-                if (anchor) resize.unobserve(anchor)
-                anchor = next
-                resize.observe(anchor)
-                anchor.scrollIntoView({ block: 'center', behavior: 'instant' })
-            }
-
-            const box = anchor.getBoundingClientRect()
-            const width = card.offsetWidth
-            const height = card.offsetHeight
-            const center = box.left + box.width / 2
-            const left = Math.max(12, Math.min(center - width / 2, window.innerWidth - width - 12))
-            const above = box.bottom + height + 14 > window.innerHeight - 12 && box.top > height + 26
-            const top = above ? box.top - height - 14 : box.bottom + 14
-            card.style.left = left + 'px'
-            card.style.top = Math.max(12, Math.min(top, window.innerHeight - height - 12)) + 'px'
-            card.style.setProperty('--pointer', Math.max(18, Math.min(width - 18, center - left)) + 'px')
-            const firstPlacement = !card.dataset.side
-            card.dataset.side = above ? 'above' : 'below'
-            if (firstPlacement) card.focus({ preventScroll: true })
+        let current: HTMLElement | null = null
+        function findAnchor() {
+            const next = Array.from(document.querySelectorAll<HTMLElement>('[data-tour="' + target + '"]'))
+                .find(element => element.getClientRects().length > 0) ?? null
+            if (next === current) return
+            current = next
+            current?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+            setAnchor(current)
         }
 
-        function schedule() {
-            cancelAnimationFrame(frame)
-            frame = requestAnimationFrame(place)
-        }
-
-        const observer = new MutationObserver(schedule)
-        observer.observe(document.querySelector('.app-shell')!, { childList: true, subtree: true })
-        window.addEventListener('scroll', schedule, true)
-        window.addEventListener('resize', schedule)
-        place()
+        // Pages can mount after a route transition, and the + button changes with screen width.
+        const observer = new MutationObserver(findAnchor)
+        observer.observe(document.querySelector('.app-shell')!, {
+            childList: true, subtree: true, attributes: true, attributeFilter: ['data-tour']
+        })
+        window.addEventListener('resize', findAnchor)
+        const frame = requestAnimationFrame(findAnchor)
         return () => {
             cancelAnimationFrame(frame)
             observer.disconnect()
-            resize.disconnect()
-            window.removeEventListener('scroll', schedule, true)
-            window.removeEventListener('resize', schedule)
+            window.removeEventListener('resize', findAnchor)
         }
     }, [target])
-    return ref
+
+    return anchor
 }
 
-export default function Onboarding({ step, onStep, onFinish, onIncome, onExample }: OnboardingProps) {
-    const user = useObservable(db.cloud.currentUser)
-    const { handleLogin } = useSignIn()
+export default function Onboarding({ step, onStep, onFinish }: OnboardingProps) {
     const current = tourSteps[step]
+    const anchor = useAnchor(current.target)
+    const user = useObservable(db.cloud.currentUser)
     const last = step === tourSteps.length - 1
-    const signedIn = Boolean(user?.isLoggedIn)
-    const ref = useAnchor(current.target)
+    const signedIn = last && user?.isLoggedIn
+
+    if (!anchor) return null
 
     return (
-        <aside ref={ref} className="onboarding" tabIndex={-1} aria-labelledby="tour-title"
-            onKeyDown={event => {
-                if (event.key === 'Escape') onFinish()
-            }}>
-            <div className="flex items-center justify-between gap-3">
-                <span className="text-xs tabular-nums text-muted-foreground">{step + 1} of {tourSteps.length}</span>
-                {!last && <Button variant="plain" size="sm" onClick={onFinish}>Skip</Button>}
-            </div>
-            <h2 id="tour-title">{last && signedIn ? 'Your account' : current.title}</h2>
-            <p>{last && signedIn ? 'You’re signed in. Check your sync status here.' : current.text}</p>
-            {step === 0 ? (
-                <div className="tour-actions flex flex-wrap items-center gap-2">
-                    <Button className="primary-action px-4" onClick={onIncome}>Log income</Button>
-                    <Button variant="plain" onClick={onExample}>Show me an example</Button>
-                </div>
-            ) : (
-                <div className="tour-actions flex flex-wrap items-center justify-between gap-2">
-                    <Button variant="plain" onClick={() => onStep(step - 1)}>
-                        <ArrowLeft /> Back
-                    </Button>
-                    {last && !signedIn && <Button variant="plain" onClick={onFinish}>Stay offline</Button>}
-                    <Button className="primary-action px-4" onClick={() => {
-                        if (!last) return onStep(step + 1)
-                        onFinish()
-                        if (!signedIn) void handleLogin()
-                    }}>
-                        {last ? signedIn ? 'Done' : 'Sign in' : <>Next <ArrowRight /></>}
-                    </Button>
-                </div>
-            )}
-        </aside>
+        <Popover.Root open onOpenChange={(_, details) => {
+            if (details.reason === 'escape-key' || details.reason === 'close-press') onFinish()
+        }}>
+            <Popover.Portal>
+                <Popover.Positioner
+                    anchor={anchor}
+                    positionMethod="fixed"
+                    side={current.target === 'account' ? 'top' : 'bottom'}
+                    sideOffset={12}
+                    collisionPadding={12}
+                    className="tour-positioner"
+                >
+                    <Popover.Popup className="onboarding" initialFocus={false} finalFocus={false}>
+                        <Popover.Arrow className="tour-arrow" />
+                        <div className="flex items-center justify-between gap-2">
+                            <Popover.Title>{current.title}</Popover.Title>
+                            <Popover.Close render={<Button variant="plain" size="icon-sm" aria-label="Close tour" />}>
+                                <X />
+                            </Popover.Close>
+                        </div>
+                        <Popover.Description>
+                            {signedIn ? 'Check your sync status here. Changes sync when you reconnect.' : current.text}
+                        </Popover.Description>
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground tabular-nums">{step + 1} of {tourSteps.length}</span>
+                            <div className="flex items-center gap-1">
+                                {step > 0 && (
+                                    <Button variant="plain" onClick={() => onStep(step - 1)}>
+                                        <ArrowLeft /> Back
+                                    </Button>
+                                )}
+                                <Button onClick={() => last ? onFinish() : onStep(step + 1)}>
+                                    {last ? 'Done' : <>Next <ArrowRight /></>}
+                                </Button>
+                            </div>
+                        </div>
+                    </Popover.Popup>
+                </Popover.Positioner>
+            </Popover.Portal>
+        </Popover.Root>
     )
 }

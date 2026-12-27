@@ -54,7 +54,6 @@ interface TransactionDialogProps {
     initialDate : string | null
     open : boolean
     onOpenChange : (open : boolean) => void
-    onSaved : () => void
     transaction : Transaction | null
 }
 
@@ -63,7 +62,6 @@ export default function TransactionDialog({
     initialType,
     open,
     onOpenChange,
-    onSaved,
     transaction
 } : TransactionDialogProps) {
     const [categories, setCategories] = useState<Category[]>([])
@@ -226,7 +224,6 @@ export default function TransactionDialog({
             }
 
             onOpenChange(false)
-            onSaved()
             toast.success(isEditing ? 'Transaction updated' : 'Transaction added')
         } catch (error) {
             console.error(
