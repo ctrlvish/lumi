@@ -97,7 +97,7 @@ export default function BudgetSetup() {
     return (
         <Card className="w-full min-w-0">
             <CardHeader>
-                <CardTitle data-tour="targets">Budget targets</CardTitle>
+                <CardTitle>Budget targets</CardTitle>
                 <CardDescription>One income, three buckets.</CardDescription>
             </CardHeader>
             <CardContent className="budget-settings-content">
@@ -142,7 +142,7 @@ export default function BudgetSetup() {
                             }}
                             onKeyDownCapture={() => { touchGesture.current = null }}
                         >
-                            <Slider.Track className="allocation-track">
+                            <Slider.Track data-tour="targets" className="allocation-track">
                                 <span className="allocation-segment allocation-needs" style={{ width: `${boundaries[0]}%` }} />
                                 <span className="allocation-segment allocation-wants" style={{ width: `${boundaries[1] - boundaries[0]}%` }} />
                                 <span className="allocation-segment allocation-savings" style={{ width: `${100 - boundaries[1]}%` }} />

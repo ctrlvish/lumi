@@ -92,8 +92,8 @@ export default function Dashboard({ onLogTransaction } : DashboardProps) {
                         <CardContent>
                             <div className="overview-layout">
                                 <div className="min-w-0">
-                                    <h2 data-tour="balance" className="text-sm text-muted-foreground">{!hasIncome ? 'No income logged' : budget.remainingCents < 0 ? 'Shortfall' : 'Left to spend'}</h2>
-                                    <p className={`balance-amount ${hasIncome && budget.remainingCents < 0 ? "is-shortfall" : ""}`}>
+                                    <h2 className="text-sm text-muted-foreground">{!hasIncome ? 'No income logged' : budget.remainingCents < 0 ? 'Shortfall' : 'Left to spend'}</h2>
+                                    <p data-tour="balance" className={`balance-amount w-fit ${hasIncome && budget.remainingCents < 0 ? "is-shortfall" : ""}`}>
                                         {hasIncome ? money(Math.abs(budget.remainingCents)) : month.hasActivity ? money(month.spentCents) : '—'}
                                     </p>
                                     {!hasIncome && (
