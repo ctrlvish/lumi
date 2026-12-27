@@ -4,11 +4,7 @@ import { isUserCancellation, useSignIn } from '@/lib/use-sign-in'
 import { db } from '@/lib/db'
 import {
     Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-    CardAction
+    CardContent
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -110,51 +106,35 @@ export default function AccountSettings() {
 
     return (
         <Card>
-            <CardHeader>
-                <CardTitle>Account</CardTitle>
-                <CardDescription aria-live="polite">
-                    {syncDescription}
-                </CardDescription>
-                <CardAction>
-                    {isLoggedIn ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-10 px-4 sm:h-8"
-                            onClick={() => setIsLogoutOpen(true)}
-                        >
+            <CardContent className="flex flex-wrap items-center justify-between gap-4">
+                <div className="grid min-w-0 gap-1.5">
+                    {isLoggedIn && (
+                        <p className="break-all font-medium">{user?.email ?? user?.userId}</p>
+                    )}
+                    <p aria-live="polite" className={isLoggedIn ? 'text-muted-foreground' : 'font-medium'}>
+                        {syncDescription}
+                    </p>
+                    {!isLoggedIn && (
+                        <p className="text-muted-foreground">
+                            Clearing this site’s data will delete your local budget.
+                        </p>
+                    )}
+                </div>
+                {isLoggedIn ? (
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" className="px-4" disabled={isSyncInProgress} onClick={handleSync}>
+                            {isSyncInProgress ? 'Syncing…' : 'Sync now'}
+                        </Button>
+                        <Button className="px-4" onClick={() => setIsLogoutOpen(true)}>
                             Log out
                         </Button>
-                    ) : (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-10 px-4 sm:h-8"
-                            onClick={handleLogin}
-                            disabled={isLoggingIn}
-                        >
-                            Sign in to sync
-                        </Button>
-                    )}
-                </CardAction>
-            </CardHeader>
-
-            {isLoggedIn && (
-                <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="min-w-0 truncate text-sm text-muted-foreground">
-                        {user?.email ?? user?.userId}
-                    </p>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        className="h-10 px-4 sm:h-8"
-                        disabled={isSyncInProgress}
-                        onClick={handleSync}
-                    >
-                        {isSyncInProgress ? 'Syncing…' : 'Sync now'}
+                    </div>
+                ) : (
+                    <Button className="w-full px-4 sm:w-auto" onClick={handleLogin} disabled={isLoggingIn}>
+                        {isLoggingIn ? 'Signing in…' : 'Sign in to sync'}
                     </Button>
-                </CardContent>
-            )}
+                )}
+            </CardContent>
             <AlertDialog
                 open={isLogoutOpen}
                 onOpenChange={setIsLogoutOpen}
@@ -163,8 +143,8 @@ export default function AccountSettings() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Log out?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Logging out clears this device’s budget.
-                            Synced data and cloud backups return when you sign in again.
+                            Logging out clears this device’s budget. Synced data and cloud backups
+                            return when you sign in again.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 

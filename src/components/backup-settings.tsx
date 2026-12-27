@@ -3,7 +3,6 @@ import { useLiveQuery, useObservable } from 'dexie-react-hooks'
 import { Check, Copy, Download, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { cloudHistory, hasPendingBackups, restoreCloudBackup } from '@/lib/cloud-backups'
-import { useSignIn } from '@/lib/use-sign-in'
 import { db } from '@/lib/db'
 import { currentAccount, exportBudget, parseSnapshot, restore, type Snapshot } from '@/lib/backups'
 import { decryptBackup, encryptBackup } from '@/lib/backup-file'
@@ -48,7 +47,6 @@ function useVersions(account: string, signedIn: boolean) {
 }
 
 function Recovery({ account, signedIn }: { account: string, signedIn: boolean }) {
-    const { isLoggingIn, handleLogin } = useSignIn()
     const { copies, status } = useVersions(account, signedIn)
     const [selected, setSelected] = useState<string>()
     const [action, setAction] = useState<Action>()
@@ -118,15 +116,6 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
                     </div>
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <p className="font-medium">Sign in for automatic backups</p>
-                                <p className="text-muted-foreground">Clearing site data removes your local budget.</p>
-                            </div>
-                            <Button className="w-full sm:w-auto" disabled={isLoggingIn} onClick={handleLogin}>
-                                {isLoggingIn ? 'Signing in…' : 'Sign in'}
-                            </Button>
-                        </div>
                         <div className="flex flex-wrap items-center gap-3">
                             <Button className="h-11 w-full px-4 sm:w-auto" disabled={busy} onClick={() => run(async () => {
                                 setDownloaded(false)
@@ -143,6 +132,7 @@ function Recovery({ account, signedIn }: { account: string, signedIn: boolean })
                                 Open a backup file
                             </Button>
                         </div>
+                        <p className="text-sm text-muted-foreground">Sign in for automatic backups (recommended).</p>
                     </>
                 )}
                 {signedIn && status && <p role="status" className="text-muted-foreground">{status}</p>}
