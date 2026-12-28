@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { watchCloudBackups } from './lib/cloud-backups'
 import { toast } from 'sonner'
 import AppHeader from './components/app-header'
@@ -13,8 +13,8 @@ import { AnimatePresence } from 'motion/react'
 import CloudAuthDialog from './components/cloud-auth-dialog'
 import Onboarding from './components/onboarding'
 import { tourSteps } from './lib/tour-steps'
-
-const HOW_TO_SEEN_KEY = 'budgeting-tool-how-to-seen'
+import GettingStarted from './components/getting-started'
+import { useGettingStarted, type Task } from './lib/use-getting-started'
 
 function App() {
     useEffect(() => watchCloudBackups(() => toast.error('Could not save cloud backup')), [])
@@ -22,11 +22,12 @@ function App() {
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null)
     const [initialTransactionType, setInitialTransactionType] = useState<TransactionType | null>(null)
     const [initialTransactionDate, setInitialTransactionDate] = useState<string | null>(null)
+    const progress = useGettingStarted()
+    const { complete } = progress
+    const onCategoriesViewed = useCallback(() => complete('categories'), [complete])
     const location = useLocation()
     const navigate = useNavigate()
-    const [step, setStep] = useState<number | null>(() =>
-        location.pathname === '/' && localStorage.getItem(HOW_TO_SEEN_KEY) !== 'true' ? 0 : null
-    )
+    const [step, setStep] = useState<number | null>(null)
 
     function goToStep(index: number) {
         setStep(index)
@@ -36,7 +37,6 @@ function App() {
 
     function finishTour() {
         setStep(null)
-        localStorage.setItem(HOW_TO_SEEN_KEY, 'true')
     }
 
     useEffect(() => {
@@ -67,10 +67,26 @@ function App() {
     }
 
     function openEditTransaction(transaction : Transaction) {
+        progress.complete('review')
         setSelectedTransaction(transaction)
         setInitialTransactionDate(null)
         setInitialTransactionType(null)
         setIsTransactionDialogOpen(true)
+    }
+
+    function openTask(task: Task) {
+        if (task === 'income' || task === 'expense') {
+            openTransactionDialog()
+            setInitialTransactionType(task)
+            return
+        }
+
+        progress.setMinimised(true)
+        if (task === 'review') {
+            navigate('/transactions')
+        } else {
+            navigate('/settings#' + task)
+        }
     }
 
     return (
@@ -102,6 +118,7 @@ function App() {
                                 element={
                                     <Settings
                                         onOpenHowTo={() => goToStep(0)}
+                                        onCategoriesViewed={onCategoriesViewed}
                                     />
                                 }
                             />
@@ -117,6 +134,7 @@ function App() {
                 initialDate={initialTransactionDate}
             />
             <CloudAuthDialog />
+            {step === null && !isTransactionDialogOpen && <GettingStarted progress={progress} onTask={openTask} />}
             {step !== null && !isTransactionDialogOpen && location.pathname === tourSteps[step].path && (
                 <Onboarding
                     key={step}
